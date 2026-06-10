@@ -21,3 +21,4 @@ MELPA/ELPA の recipe から upstream Git を直接ビルドし、`flake.lock` �
 - [[Fork and Branch Model]] — master/develop/topic の運用と本家追従手順
 - [[Build Notes and Gotchas]] — ビルド検証結果・magit×Emacs31・lock 再生成の罠
 - [[Consuming from emacs-config]] — 実設定(emacs-config)からの参照方法と更新フロー
+- [[Documentation State and Plan]] — 本体ドキュメントの現状監査と改善プラン（死んだ doc 枝のサルベージ）
