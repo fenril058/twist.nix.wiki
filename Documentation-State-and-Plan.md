@@ -7,6 +7,10 @@
 > （`doc/emacs-twist.org` を死んだ枝からサルベージ＆現行化、5行→673行）を
 > develop に merge。`doc/emacs-twist.info` も再生成（36→1254行）。topic 枝は
 > origin に push 済み（PR は方針確定後）。`.info` 再生成の罠は [[Build Notes and Gotchas]] 参照。
+>
+> **注意 (2026-06-11)**: upstream に DRAFT PR #16 "docs(manual) initial draft" が存在し、
+> 自フォークの `docs/manual` ブランチと内容が重複する可能性がある。PR 送付前に
+> upstream PR #16 の状態を確認し調整すること（→ [[Fork and Branch Model]]）。
 
 ## 一番大事な発見：ドキュメントは「無い」のではなく「死んだ枝に埋もれている」
 
@@ -54,7 +58,7 @@
 | `doc/emacs-twist.org` → `.info` | フルマニュアル（doc 枝からサルベージ＆現行化）。Introduction / 要件 / 設定 / API / Troubleshooting |
 | examples リポジトリ / template | 実例。template は本体に同梱（→ [[Repository Quality Assessment]] の fix/template と整合させる） |
 
-## 段階プラン（fork-hedge に沿う：master から topic 枝 → develop へ merge、PR は方針確定後）
+## 段階プラン（master から topic 枝 → develop へ merge、PR は方針確定後）
 
 1. **`docs/readme`** … README の小さく安全な修正：タイプミス、壊れマークアップ、死んだ枝への誘導除去、
    nomake/rice の整合、**source-build + version-lock を前面化**、**Quickstart 追加**。
