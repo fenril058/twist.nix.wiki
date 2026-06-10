@@ -2,6 +2,24 @@
 
 2026-06-10 に develop を実ビルド検証したときの知見。
 
+## ⚠️ `doc/.#generate-info` が壊れている（.info 再生成）
+
+`doc/flake.nix` の `generate-info` アプリ（org→texi→info）は、ピンした emacs-ci の
+`package-keyring.gpg` の **fixed-output ハッシュがドリフト**して emacs-snapshot が
+ビルドできず失敗する（また動く標的）。`.info` を再生成したいときは doc flake を使わず、
+nixpkgs の emacs + texinfo で直接エクスポートするのが手っ取り早い:
+
+```sh
+cd doc
+nix shell nixpkgs#emacs nixpkgs#texinfo --command bash -c '
+  emacs -Q --batch -l ox-texinfo \
+    --eval "(progn (find-file \"emacs-twist.org\") (org-texinfo-export-to-texinfo))"
+  makeinfo --no-split emacs-twist.texi -o emacs-twist.info'
+```
+
+`wrapper.nix` が組み込むのは生成済みの `doc/emacs-twist.info` なので、`emacs-twist.org`
+を編集したら **必ず .info を再生成**しないと、`C-h i` のマニュアルが古いまま。
+
 ## 検証結果（develop）
 
 | 検証 | 結果 |

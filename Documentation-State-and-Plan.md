@@ -2,6 +2,12 @@
 
 本体ドキュメント（README / texinfo マニュアル）の現状監査と改善プラン。2026-06-10 時点。
 
+> **進捗 (2026-06-10): プラン1〜3 を develop で実施済み。**
+> `docs/readme`（README 修正＋Key features＋Quickstart）、`docs/manual`
+> （`doc/emacs-twist.org` を死んだ枝からサルベージ＆現行化、5行→673行）を
+> develop に merge。`doc/emacs-twist.info` も再生成（36→1254行）。topic 枝は
+> origin に push 済み（PR は方針確定後）。`.info` 再生成の罠は [[Build Notes and Gotchas]] 参照。
+
 ## 一番大事な発見：ドキュメントは「無い」のではなく「死んだ枝に埋もれている」
 
 `upstream/doc` ブランチに、**質の良いマニュアル草稿が既に存在する**。が——
