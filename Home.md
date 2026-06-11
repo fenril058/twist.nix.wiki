@@ -1,19 +1,13 @@
 # fenril058/twist.nix Wiki
 
-`emacs-twist/twist.nix` の個人フォーク。本家を追従しつつ、自分用の修正と運用知見をまとめる場所。
+`emacs-twist/twist.nix` の個人フォーク。ソースベースで Emacs Lisp パッケージ／設定を
+ビルドする Nix ライブラリで、MELPA/ELPA の recipe から upstream Git を直接ビルドし、
+`flake.lock` でパッケージ単位のバージョンを固定できる（straight.el 的運用）。
 
-twist.nix は **ソースベースで Emacs Lisp パッケージ／設定をビルドする Nix ライブラリ**で、
-MELPA/ELPA の recipe から upstream Git を直接ビルドし、`flake.lock` でパッケージ単位の
-バージョンを固定できる（straight.el 的運用）。
-
-## なぜこのフォークを使い続けるか（結論）
-
-- **twist 一択**。ソースビルド＋パッケージ単位 version lock は `emacs-overlay` では代替不可。
-- **作り直しは割に合わない**。MELPA/ELPA 形式・archive-contents・emacsmirror gitmodules・
-  native-comp・IFD 回避といった「踏んで得た知識」が大量に埋まっている。
-- **hard-fork も割に合わない**。一番つらいのは「動く標的」の保守（magit が Emacs 31 で壊れる、
-  ELPA ハッシュが日々変わる）。これは上流に吸収させたい部分。
-- → **master=本家ミラー / local=自分の修正 / topic=PR 単位**という運用が最適解。
+- 公開 API: `lib.makeEnv`、`lib.buildElispPackage`、`lib.parseUsePackages` など
+  （flake の `lib` 出力。overlay ベースの `emacsTwist` API は非推奨）
+- フォーク運用（master=本家ミラー / local=統合 / topic=PR 単位）と、
+  このフォークを使い続ける理由は [[Fork and Branch Model]] と CLAUDE.md 参照
 
 ## ページ
 
