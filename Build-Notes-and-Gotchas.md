@@ -29,7 +29,7 @@ nix shell nixpkgs#emacs nixpkgs#texinfo --command bash -c '
 | `nix flake show`（template 含む） | ✅ `templates.default` 解決 |
 | home-manager フル構成（emacs-30-2） | ✅ magit 含む全パッケージ + native compile + generation 完走、`my-emacs -batch -l consult` OK |
 
-## ⚠️ magit-4.3.0 × Emacs 31 snapshot は壊れる
+## ⚠️ magit-4.3.0 × Emacs 31 snapshot は壊れる（→ 4.5.0 で解消済み）
 
 emacs-ci の `emacs-snapshot`（31.0.50）で magit-4.3.0 がバイトコンパイル失敗:
 
@@ -39,6 +39,9 @@ magit-transient.el: Warning: `if-let' is an obsolete macro (as of 31.1); use `if
 ```
 
 - 原因は最新 magit と先行 Emacs 31 の非互換（twist/magit 側の環境依存）。**フォークの変更とは無関係**。
+- **追記 (2026-06-11)**: lock 再生成後の magit-4.5.0 は emacs-snapshot（31.0.50）で
+  ビルド成功（統合テスト `just test` で確認）。一過性の非互換だった。
+  「snapshot 追従では数日単位でこの種の破損と修復が起きる」事例として残す。
 - **回避**: 安定版 Emacs を使う。`emacs-ci` の `emacs-30-2` で magit 含め全て通った。
   test では overlay の `emacsPackage = emacs-ci.packages.${system}.emacs-snapshot;` を
   `emacs-30-2` に差し替えると検証できる（Emacs を変えたら lock 再生成が必要）。

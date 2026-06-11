@@ -23,8 +23,10 @@ master ── upstream/master の純粋ミラー（直接コミットしない�
 - ソースビルド＋パッケージ単位 version lock は `emacs-overlay` では代替できないため、twist を使い続ける。
 - 作り直しは割に合わない。MELPA/ELPA 形式・archive-contents・emacsmirror gitmodules・
   native-comp・IFD 回避といった「踏んで得た知識」が大量にコードへ埋まっている。
-- hard-fork も割に合わない。一番つらいのは「動く標的」の保守（magit が Emacs 31 で壊れる、
-  ELPA ハッシュが日々変わる）で、これは上流に吸収させたい部分。
+- hard-fork は保守コストが高い（判断）。「動く標的」の保守 — Emacs snapshot との
+  一過性の非互換（例: 2026-06-10 に magit-4.3.0 が Emacs 31 でビルド失敗 → 4.5.0 で解消、
+  → [[Build Notes and Gotchas]]）や ELPA archive-contents の日次ハッシュドリフト — を
+  単独で抱えることになる。上流が活発なうちは上流に吸収させる方が安い。
 - → 本家を追従しつつ自分の修正だけを持つ、master=本家ミラー / local=統合 / topic=PR 単位の運用に落ち着いた。
 
 ## リモート
