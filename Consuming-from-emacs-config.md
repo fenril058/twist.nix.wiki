@@ -15,6 +15,10 @@ twist の API が「不安定」でも、emacs-config が実際に使うのは�
 さらにエコシステムにも依存: `emacs-twist/overrides`（twistScope、vterm 用）、`emacs-twist/org-babel`。
 → hard-fork は「複数リポジトリを丸ごと面倒見る」ことを意味する。
 
+> **注意（overrides）**: `twist-overrides` input は現在、本家 `github:emacs-twist/overrides`
+> を直接参照しており、フォーク（fenril058/overrides）は未消費。フォーク側の修正を
+> 実機に届けるには、input を `github:fenril058/overrides/local` に切り替えること。
+
 ## fork local を参照する（option B）
 
 emacs-config の `flake.nix`:

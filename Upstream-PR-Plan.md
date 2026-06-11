@@ -68,6 +68,21 @@
    リスト化要望）に `elem` で自然に拡張できる布石である旨を書くと、単なるバグ修正
    以上の価値が伝わる
 
+## overrides
+
+送付順は実害の大きさと diff の小ささを優先し、挙動変更を含むものを最後とする。
+
+1. `fix/lsp-bridge-replace-vars` — **先行候補**。`pkgs.substituteAll` は 2025-05-23 に
+   nixpkgs から削除済みで、lsp-bridge を含む構成は現行 nixpkgs で評価エラーになる。
+   実害が明確で diff は最小規模。
+2. `fix/overlay-nix-files-only` — `.nix` 以外ファイルのフィルタ追加と、
+   `overrideScope'` → `overrideScope` のコメント更新（上流コミット d9e5636 との整合）。
+3. `fix/jinx-host-platform` — クロスコンパイル時の `targetPlatform` → `hostPlatform` 修正。
+   rime.nix との不整合解消という説明が添えやすい。
+4. `fix/vterm-cmake-flags` — `cmake .. $cmakeFlags` への修正は `$cmakeFlags` を実際に
+   渡す挙動変更を含む。これまで偶然ビルドが通っていた経緯（buildInputs の emacs 経由で
+   `emacs-module.h` が見つかっていた）を PR 本文で説明し、最後に送る。
+
 ## PR 本文の作法
 
 - 各 PR に「再現ワンライナー（`nix-instantiate --eval --expr ...`）+ 追加したテスト名」を
