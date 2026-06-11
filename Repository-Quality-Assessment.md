@@ -45,7 +45,7 @@
 | `fix/lock-optional-version` | `Version:` ヘッダなしパッケージがあると、archive レジストリ使用時または `persistMetadata` 有効時にロック生成がクラッシュ |
 | `fix/emacs-builtin-libraries` | `lib.emacsBuiltinLibraries` が完全に呼び出し不能（スタイル整理コミットで引数が削除されていた） |
 | `fix/write-lock-touch-only-emitted-files` | `nix run .#update` 初回実行で空の無効な `flake.nix` がステージされる |
-| `fix/find-from-pinned-error` | `_impure` にないパッケージで intended な `throw` の代わりに生の「属性なし」エラー |
+| `fix/find-from-pinned-error` | `_impure` にないパッケージで、本来用意されたエラーメッセージの代わりに生の「属性なし」エラーが出ていた |
 
 ## 先行修正（2026-06-10 以前）
 

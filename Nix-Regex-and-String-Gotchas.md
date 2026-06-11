@@ -110,5 +110,5 @@ builtins.match ";+[[:space:]]*(.+)" ";;"  # → [";"]
 
 ## 参照
 
-これらのゴッチャが関係したバグ修正の詳細 → [[Bugfix Cycle 2026-06]]、
+これらの落とし穴が関係したバグ修正の詳細 → [[Bugfix Cycle 2026-06]]、
 [[Repository Quality Assessment]]

@@ -6,7 +6,8 @@
 
 `doc/flake.nix` の `generate-info` アプリ（org→texi→info）は、ピンした emacs-ci
 （2021-11 の rev）の `package-keyring.gpg` の **fixed-output ハッシュがドリフト**して
-emacs-snapshot がビルドできず失敗する（また動く標的。2026-06-11 に再現を確認:
+emacs-snapshot がビルドできず失敗する（これも外部データの変化で時間とともに壊れた例。
+2026-06-11 に再現を確認:
 `hash mismatch in fixed-output derivation '...package-keyring.gpg.drv'`）。`.info` を再生成したいときは doc flake を使わず、
 nixpkgs の emacs + texinfo で直接エクスポートするのが手っ取り早い:
 
@@ -49,7 +50,7 @@ magit-transient.el: Warning: `if-let' is an obsolete macro (as of 31.1); use `if
 
 ## ⚠️ lock 再生成と archive.lock の narHash ドリフト
 
-`gnu-elpa-archive`（`d12frosted/elpa-mirror` の `archive-contents`）は **日次更新される動く標的**。
+`gnu-elpa-archive`（`d12frosted/elpa-mirror` の `archive-contents`）は **日次で更新されるため、ピンしたハッシュがすぐ古くなる**。
 `test/lock` に記録した narHash が古くなると `.#update` / `.#lock` / dry-build が
 `mismatch in field 'narHash'` で落ちる。
 
@@ -84,5 +85,14 @@ nix build .#emacs-wrapper --accept-flake-config   # 推奨: 無いと emacs-ci �
 
 ## IFD 回避関連オプション（makeEnv）
 
-- `persistMetadata` … メタデータを lock ディレクトリに保存し IFD を避ける
-- `defaultMainIsAscii` … 主ファイルが ASCII 前提（非 ASCII を含むと `readFile` で失敗しうる）
+IFD（import-from-derivation）とは、**Nix の評価中に派生物（derivation）のビルド結果を
+読み込むこと**。twist は各パッケージの依存関係を知るために、フェッチしたソースの
+elisp ヘッダ（`Package-Requires:` 等）を評価時に読む必要があり、ここで IFD が発生する。
+IFD があると評価がビルド待ちで遅くなり、IFD を禁止した環境
+（`allow-import-from-derivation = false`）では評価自体が失敗するため、
+避けるためのオプションが用意されている:
+
+- `persistMetadata` … パッケージのメタデータを lock ディレクトリの `metadata.json` に
+  保存し、次回以降の評価でソースを読まずに済ませる
+- `defaultMainIsAscii` … 主ファイルが ASCII のみと仮定して純粋評価で読む
+  （実際には非 ASCII を含むパッケージもあり、その場合 `builtins.readFile` が失敗しうる）

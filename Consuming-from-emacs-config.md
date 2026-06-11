@@ -3,9 +3,9 @@
 実際の Emacs 設定は `~/ghq/github.com/fenril058/emacs-config`（独立した flake）。
 home-manager から **GitHub 経由**で参照されている。これが twist の本当の消費者。
 
-## 依存している twist API（被弾面積は小さい＝4点）
+## 依存している twist API（4点だけ）
 
-twist の API が「不安定」でも、emacs-config が踏むのはこれだけ。更新時はここを確認すれば足りる。
+twist の API が「不安定」でも、emacs-config が実際に使うのはこの4点だけ。更新時はここを確認すれば足りる。
 
 - `twist.homeModules.emacs-twist` — home-manager モジュール
 - `twist.lib.makeEnv` — 本体（`registries`, `initParser` を渡す）
