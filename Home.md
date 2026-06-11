@@ -19,3 +19,4 @@
 - [[Bugfix Cycle 2026-06]] — 2026-06 バグ修正サイクル：13件の修正内容・検証手順・PR 参照
 - [[Audit False Positives]] — バグに見えて実はバグでないもの一覧（修正しないこと）
 - [[Nix Regex and String Gotchas]] — Nix の文字列・正規表現でハマりやすいポイント集
+- [[Upstream PR Plan]] — 本家への PR 送付計画（順序・依存関係・送付済み状況）
