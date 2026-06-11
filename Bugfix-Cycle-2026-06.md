@@ -130,8 +130,9 @@ upstream issue #204（shell-maker）と同種の非準拠ヘッダ入力。
 ### fix/lock-optional-version
 
 **問題**: `Version:` ヘッダのないパッケージは `data/default.nix` の `filterAttrs` で
-`version` フィールドが除去される。その後 `lock/default.nix` の `lib.getAttrs` と
-`inherit` がクラッシュ → ロック生成が失敗。
+`version` フィールドが除去される。その後 `lock/default.nix` の `lib.getAttrs`
+（archive レジストリ使用時）と `inherit`（`persistMetadata` 有効時）がクラッシュし、
+該当構成ではロック生成が失敗。
 
 **関連**: upstream DRAFT PR #201（archive registry 廃止）の `archiveLockData` hunk と
 干渉する可能性あり。`packageMetadata` hunk は独立して有効。

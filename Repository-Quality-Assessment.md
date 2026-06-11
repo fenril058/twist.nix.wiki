@@ -9,13 +9,14 @@
 **実ビルドで完走**することを確認済み（→ [[Build Notes and Gotchas]]）。
 
 しかし 2026-06 の詳細監査（並列 read-only サブエージェント + nix-instantiate 再現）で
-**13 件の修正可能なバグ**が見つかった。うち致命的なもの（ロック生成クラッシュ、型エラー）も含む。
+**13 件の修正可能なバグ**が見つかった。評価を中断させるクラッシュ（条件付きのロック生成失敗、
+呼び出し不能な公開 API）も含むが、大半はエッジケース入力で顕在化するもの。
 いずれも fix/* ブランチで修正し local に統合済み（→ [[Bugfix Cycle 2026-06]]）。
 
 | 良い点 | 気になる点 |
 |---|---|
 | 構造が明快（`lib` / `pkgs/emacs/build` / `data` / `lock` / `wrapper` の分離） | 自称 *alpha*、README 自身が「API 不安定」「ドキュメント貧弱」と明言 |
-| ソースビルド + 個別 version lock という独自価値 | ドキュメント実体がほぼ無い（`doc/*.info` 数行、本体は未マージ branch） |
+| ソースビルド + 個別 version lock という独自価値 | ドキュメント実体がほぼ無い（`doc/emacs-twist.info` は 36 行、本体は未マージの上流 PR #16） |
 | テスト（unit + smoke）、CI マトリクス（ubuntu+macos）、dependabot、action SHA ピン | 周辺の磨き込み不足（詳細は下記） |
 | 上流が活発（最近のコミット、複数 branch、deepwiki） | 実質ワンメンテナ体制（bus factor） |
 
@@ -41,7 +42,7 @@
 
 | 項目 | 影響 |
 |---|---|
-| `fix/lock-optional-version` | `Version:` ヘッダなしパッケージで `lib.getAttrs` がクラッシュ → ロック生成不可 |
+| `fix/lock-optional-version` | `Version:` ヘッダなしパッケージがあると、archive レジストリ使用時または `persistMetadata` 有効時にロック生成がクラッシュ |
 | `fix/emacs-builtin-libraries` | `lib.emacsBuiltinLibraries` が完全に呼び出し不能（スタイル整理コミットで引数が削除されていた） |
 | `fix/write-lock-touch-only-emitted-files` | `nix run .#update` 初回実行で空の無効な `flake.nix` がステージされる |
 | `fix/find-from-pinned-error` | `_impure` にないパッケージで intended な `throw` の代わりに生の「属性なし」エラー |
@@ -51,7 +52,7 @@
 | 項目 | 内容 | ブランチ |
 |---|---|---|
 | template 欠落 | `flake.nix` の `templates.default` が指す `./template` が存在せず `nix flake init -t` が壊れる | `fix/template` |
-| `flake.lock` 欠落 | トップレベルに `flake.lock` が無く、`elisp-helpers` 入力が非再現 | local 限定 |
+| `flake.lock` 欠落 | トップレベルに `flake.lock` が無く、twist.nix 自身の開発・CI で入力が非再現（利用側は自分の flake.lock でピンされるため影響なし） | local 限定 |
 | `emacsclient` デフォルト欠落 | home-manager の `emacsclient.enable` にデフォルトが無く評価エラー | `fix/emacsclient-default` |
 | 非推奨 `lib.mdDoc` | nixpkgs 23.11 以降 no-op | `fix/home-manager-docs` |
 | CI のテスト取りこぼし | `unit-test.yml` の globstar 無効で1階層しか拾わず | `fix/ci-unit-test-glob` |
