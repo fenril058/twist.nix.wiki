@@ -4,9 +4,10 @@
 
 ## ⚠️ `doc/.#generate-info` が壊れている（.info 再生成）
 
-`doc/flake.nix` の `generate-info` アプリ（org→texi→info）は、ピンした emacs-ci の
-`package-keyring.gpg` の **fixed-output ハッシュがドリフト**して emacs-snapshot が
-ビルドできず失敗する（また動く標的）。`.info` を再生成したいときは doc flake を使わず、
+`doc/flake.nix` の `generate-info` アプリ（org→texi→info）は、ピンした emacs-ci
+（2021-11 の rev）の `package-keyring.gpg` の **fixed-output ハッシュがドリフト**して
+emacs-snapshot がビルドできず失敗する（また動く標的。2026-06-11 に再現を確認:
+`hash mismatch in fixed-output derivation '...package-keyring.gpg.drv'`）。`.info` を再生成したいときは doc flake を使わず、
 nixpkgs の emacs + texinfo で直接エクスポートするのが手っ取り早い:
 
 ```sh
@@ -78,7 +79,7 @@ nix-instantiate --strict --eval --json pkgs/build-support/**/test*.nix | jq
 ```sh
 cd test
 nix flake update twist --override-input twist "path:$(readlink -f ..)"
-nix build .#emacs-wrapper --accept-flake-config   # emacs-ci cachix を使うため必須
+nix build .#emacs-wrapper --accept-flake-config   # 推奨: 無いと emacs-ci の cachix を使えず Emacs 自体をソースビルドする羽目になる
 ```
 
 ## IFD 回避関連オプション（makeEnv）
