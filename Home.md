@@ -13,12 +13,12 @@ MELPA/ELPA の recipe から upstream Git を直接ビルドし、`flake.lock` �
   native-comp・IFD 回避といった「踏んで得た知識」が大量に埋まっている。
 - **hard-fork も割に合わない**。一番つらいのは「動く標的」の保守（magit が Emacs 31 で壊れる、
   ELPA ハッシュが日々変わる）。これは上流に吸収させたい部分。
-- → **master=本家ミラー / develop=自分の修正 / topic=PR 単位**という運用が最適解。
+- → **master=本家ミラー / local=自分の修正 / topic=PR 単位**という運用が最適解。
 
 ## ページ
 
 - [[Repository Quality Assessment]] — 品質の正直な評価と、2026-06 バグ修正サイクルの結果
-- [[Fork and Branch Model]] — master/develop/topic の運用と本家追従手順・upstream/develop の衝突問題
+- [[Fork and Branch Model]] — master/local/topic の運用と本家追従手順（2026-06-11 に develop→local へリネーム）
 - [[Build Notes and Gotchas]] — ビルド検証結果・magit×Emacs31・lock 再生成の罠
 - [[Consuming from emacs-config]] — 実設定(emacs-config)からの参照方法と更新フロー
 - [[Documentation State and Plan]] — 本体ドキュメントの現状監査と改善プラン（死んだ doc 枝のサルベージ）

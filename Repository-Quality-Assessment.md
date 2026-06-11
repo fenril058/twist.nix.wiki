@@ -10,7 +10,7 @@
 
 しかし 2026-06 の詳細監査（並列 read-only サブエージェント + nix-instantiate 再現）で
 **13 件の修正可能なバグ**が見つかった。うち致命的なもの（ロック生成クラッシュ、型エラー）も含む。
-いずれも fix/* ブランチで修正し develop に統合済み（→ [[Bugfix Cycle 2026-06]]）。
+いずれも fix/* ブランチで修正し local に統合済み（→ [[Bugfix Cycle 2026-06]]）。
 
 | 良い点 | 気になる点 |
 |---|---|
@@ -51,14 +51,14 @@
 | 項目 | 内容 | ブランチ |
 |---|---|---|
 | template 欠落 | `flake.nix` の `templates.default` が指す `./template` が存在せず `nix flake init -t` が壊れる | `fix/template` |
-| `flake.lock` 欠落 | トップレベルに `flake.lock` が無く、`elisp-helpers` 入力が非再現 | develop 限定 |
+| `flake.lock` 欠落 | トップレベルに `flake.lock` が無く、`elisp-helpers` 入力が非再現 | local 限定 |
 | `emacsclient` デフォルト欠落 | home-manager の `emacsclient.enable` にデフォルトが無く評価エラー | `fix/emacsclient-default` |
 | 非推奨 `lib.mdDoc` | nixpkgs 23.11 以降 no-op | `fix/home-manager-docs` |
 | CI のテスト取りこぼし | `unit-test.yml` の globstar 無効で1階層しか拾わず | `fix/ci-unit-test-glob` |
 
 ## あえて手を付けていない懸念
 
-- **リポジトリ全体のフォーマット統一**（treefmt 等）… develop を master に rebase し続ける
+- **リポジトリ全体のフォーマット統一**（treefmt 等）… local を master に rebase し続ける
   前提では、一括整形は毎回 rebase 衝突を生むので見送り。
 - **`config` オプションの型強化**（home-manager.nix の手書き `check`）… 据え置き。
 - **CI の secret / `emacs-twist/internal` 依存** … fork 固有で本家に出すものではない。

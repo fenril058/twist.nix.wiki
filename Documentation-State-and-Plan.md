@@ -2,10 +2,10 @@
 
 本体ドキュメント（README / texinfo マニュアル）の現状監査と改善プラン。2026-06-10 時点。
 
-> **進捗 (2026-06-10): プラン1〜3 を develop で実施済み。**
+> **進捗 (2026-06-10): プラン1〜3 を local で実施済み。**
 > `docs/readme`（README 修正＋Key features＋Quickstart）、`docs/manual`
 > （`doc/emacs-twist.org` を死んだ枝からサルベージ＆現行化、5行→673行）を
-> develop に merge。`doc/emacs-twist.info` も再生成（36→1254行）。topic 枝は
+> local に merge。`doc/emacs-twist.info` も再生成（36→1254行）。topic 枝は
 > origin に push 済み（PR は方針確定後）。`.info` 再生成の罠は [[Build Notes and Gotchas]] 参照。
 >
 > **注意 (2026-06-11)**: upstream に DRAFT PR #16 "docs(manual) initial draft" が存在し、
@@ -58,14 +58,14 @@
 | `doc/emacs-twist.org` → `.info` | フルマニュアル（doc 枝からサルベージ＆現行化）。Introduction / 要件 / 設定 / API / Troubleshooting |
 | examples リポジトリ / template | 実例。template は本体に同梱（→ [[Repository Quality Assessment]] の fix/template と整合させる） |
 
-## 段階プラン（master から topic 枝 → develop へ merge、PR は方針確定後）
+## 段階プラン（master から topic 枝 → local へ merge、PR は方針確定後）
 
 1. **`docs/readme`** … README の小さく安全な修正：タイプミス、壊れマークアップ、死んだ枝への誘導除去、
    nomake/rice の整合、**source-build + version-lock を前面化**、**Quickstart 追加**。
 2. **`docs/manual`** … `git show upstream/doc:doc/emacs-twist.org` で文章を取り出し、
    現行 API（`registries`、現 template、現 makeEnv オプション）に更新して `doc/emacs-twist.org` を再生。
    `.info` は CI/手元で再生成。
-3. 各 topic を develop に merge。本家方針が固まれば `docs/readme` から順に PR（doc は放棄済みなので歓迎される可能性が高い）。
+3. 各 topic を local に merge。本家方針が固まれば `docs/readme` から順に PR（doc は放棄済みなので歓迎される可能性が高い）。
 
 ## メモ
 - `.texi` は doc 枝で「ユーザーには不要」として削除されている（`fdd6526`）。org → info 生成に寄せる。

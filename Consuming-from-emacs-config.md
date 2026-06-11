@@ -15,27 +15,27 @@ twist の API が「不安定」でも、emacs-config が踏むのはこれだ�
 さらにエコシステムにも依存: `emacs-twist/overrides`（twistScope、vterm 用）、`emacs-twist/org-babel`。
 → hard-fork は「複数リポジトリを丸ごと面倒見る」ことを意味する。
 
-## fork develop を参照する（option B）
+## fork local を参照する（option B）
 
 emacs-config の `flake.nix`:
 
 ```nix
 # 本家:   twist.url = "github:emacs-twist/twist.nix";
-twist.url = "github:fenril058/twist.nix/develop";
+twist.url = "github:fenril058/twist.nix/local";
 ```
 
 再ピン:
 
 ```sh
 cd ~/ghq/github.com/fenril058/emacs-config
-nix flake update twist          # develop の現 rev を flake.lock に固定
+nix flake update twist          # local の現 rev を flake.lock に固定
 nix flake show                  # 評価確認
 nix build .#packages.x86_64-linux.default --dry-run   # 深い評価確認
 ```
 
-> **注意**: `develop` を `origin`（フォーク）に push していないと
-> `github:fenril058/twist.nix/develop` は解決できない。修正のたびに
-> twist.nix の develop を push すること。
+> **注意**: `local` を `origin`（フォーク）に push していないと
+> `github:fenril058/twist.nix/local` は解決できない。修正のたびに
+> twist.nix の local を push すること。
 
 ## 実機に反映させるには
 
@@ -50,7 +50,7 @@ git -C ~/ghq/github.com/fenril058/emacs-config push
 
 ## 更新フロー（まとめ）
 
-1. twist.nix `develop` にコミット → `git push origin develop`
+1. twist.nix `local` にコミット → `git push origin local`
 2. emacs-config で `nix flake update twist`
 3. ビルド確認（dry-run / 実ビルド）
 4. emacs-config を commit / push
@@ -60,4 +60,4 @@ git -C ~/ghq/github.com/fenril058/emacs-config push
 
 - twist は flake.lock でピン。更新は `nix flake update twist` を**意図的に**実行し、
   **ビルドが通ってからコミット**。
-- 明確なバグは本家へ PR して develop 差分を縮小（→ [[Fork and Branch Model]]）。
+- 明確なバグは本家へ PR して local 差分を縮小（→ [[Fork and Branch Model]]）。

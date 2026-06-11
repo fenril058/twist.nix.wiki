@@ -1,6 +1,6 @@
 # Build Notes and Gotchas
 
-2026-06-10 に develop を実ビルド検証したときの知見。
+2026-06-10 に local を実ビルド検証したときの知見。
 
 ## ⚠️ `doc/.#generate-info` が壊れている（.info 再生成）
 
@@ -20,7 +20,7 @@ nix shell nixpkgs#emacs nixpkgs#texinfo --command bash -c '
 `wrapper.nix` が組み込むのは生成済みの `doc/emacs-twist.info` なので、`emacs-twist.org`
 を編集したら **必ず .info を再生成**しないと、`C-h i` のマニュアルが古いまま。
 
-## 検証結果（develop）
+## 検証結果（local）
 
 | 検証 | 結果 |
 |---|---|
