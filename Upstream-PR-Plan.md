@@ -4,15 +4,22 @@
 ワンメンテナ（akirak）のリポジトリなので、**一度に 3〜4 件まで、返答を見てから
 次のウェーブ**を原則とする。修正内容・再現コマンドの材料は [[Bugfix Cycle 2026-06]] 参照。
 
-## 送付済み（先行 2 件）
+## 送付済み・マージ済み
 
 | PR | ブランチ | 状態 |
 |---|---|---|
-| twist.nix #217 | `fix/ci-unit-test-glob` | 2026-06-11 送付 |
-| twist.nix #216 | `fix/home-manager-docs` | 2026-06-11 送付 |
+| twist.nix #216 | `fix/home-manager-docs` | ✅ 2026-06-11 マージ済み |
+| twist.nix #217 | `fix/ci-unit-test-glob` | ✅ 2026-06-11 マージ済み（形変更あり） |
+| org-babel #9 | `fix/params-empty-quoted-value` | ✅ 2026-06-11 マージ済み |
 
-#217 は戦略的に最初: マージされると**上流 CI が初めて全単体テストを実行する**ように
-なり、以降の回帰テスト付き PR が「CI が緑」を実証できる。
+**#217 の形変更について**: 送付時は `shopt -s globstar nullglob` で実装していたが、
+メンテナが `find -print0 | while IFS= read -r -d ''` スタイルに差し替えてマージした。
+今後の shell スクリプト系 PR は `find` スタイルに揃える方が通りやすい。
+
+**追従作業（2026-06-14 実施）**:
+- twist.nix: master を `29c2a8f` まで ff、local を rebase（#216/#217 コミットはドロップ）
+- org-babel: master を `e39a14e` まで ff、local を rebase（#9 コミットはドロップ）
+- マージ済み topic ブランチをローカルから削除（origin 残あり）
 
 ## twist.nix
 

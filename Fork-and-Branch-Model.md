@@ -53,13 +53,23 @@ origin の旧 `develop` は削除済み。
 
 ## PR 実績（2026-06 時点）
 
+### twist.nix
+
 | PR | 内容 | 状態 |
 |---|---|---|
 | #210 `fix/nixfmt-rename` | nixfmt 引数名変更への追従 | ✅ upstream にマージ済み |
 | #212 normalize-crlf-or-cr-to-lf | 改行コード正規化 | ✅ upstream にマージ済み |
+| #216 `fix/home-manager-docs` | lib.mdDoc 非推奨警告除去・doc typo 修正 | ✅ 2026-06-11 マージ済み |
+| #217 `fix/ci-unit-test-glob` | CI 単体テストグロブ修正 | ✅ 2026-06-11 マージ済み（**形変更**: globstar → `find` 実装に差し替え） |
 | #201 DRAFT | archive registry タイプ廃止 | DRAFT — `fix/lock-optional-version` の archiveLockData hunk と干渉する可能性あり（packageMetadata hunk は独立して有効） |
 | #192 | darwin Emacs.app 対応 | オープン |
 | #16 DRAFT | docs(manual) 初稿 | DRAFT — 自フォーク `docs/manual` ブランチと重複。PR 前に調整が必要（→ [[Documentation State and Plan]]） |
+
+### org-babel
+
+| PR | 内容 | 状態 |
+|---|---|---|
+| #9 `fix/params-empty-quoted-value` | 空クォートヘッダ引数値のパース修正 | ✅ 2026-06-11 マージ済み |
 
 ## 本家に追従する
 
@@ -72,6 +82,29 @@ git switch local
 git rebase master                     # local を追いつかせる
 git push --force-with-lease origin local
 ```
+
+### PR がマージされた後の追従
+
+1. **topic ブランチを削除する** — upstream にマージ済みの topic ブランチは不要になる。
+   - ローカル: `git branch -d fix/xxx`
+   - origin: `git push origin --delete fix/xxx`（任意。ブランチ名が残ってもよければ省略可）
+
+2. **rebase 時のコンフリクトパターン** — 以下の状況でコンフリクトが発生しうる。
+
+   - **PR が形を変えてマージされた場合**（例: #217 は globstar → `find` に変更された）:
+     rebase 中に topic コミットが upstream の実装と衝突する。
+     upstream 側の実装が既に採用されているため、`git rebase --skip` でそのコミットを捨てる。
+
+   - **複数の topic コミットが同じファイルの末尾にテストを追加している場合**:
+     各コミットを順番に replay する rebase では「add-add コンフリクト」が繰り返し発生する。
+     HEAD 側（前のコミットで追加済みのテスト）と incoming（新しいテスト）を
+     **両方残して**解決し、`git add` → `git rebase --continue` を繰り返す。
+     また、各コンフリクト解決後に孤立した `<<<<<<< HEAD` マーカーが残る場合があるため
+     `grep -n '<<<<<<' ファイル` で確認してから continue すること。
+
+3. **emacs-config の flake.lock 更新** — local を rebase・push した後、
+   emacs-config で `nix flake update twist`（または `org-babel` 等）を実行して
+   新しい rev をピンし直す（→ [[Consuming from emacs-config]]）。
 
 ## twist に修正を入れる時の順序
 
