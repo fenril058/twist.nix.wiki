@@ -43,12 +43,19 @@
 **Wave 5 — 機能・ドキュメント（依存順あり、調整が必要なので最後）**
 
 13. `fix/emacsclient-default`
-14. `fix/template` — 閉済み issue #188 を引用（templates.default が宙ぶらりんの件）
-15. `docs/readme` — Quickstart が `nix flake init -t` に言及するため **fix/template が先**
-16. `docs/manual` — 表が `emacsclient.enable` の default=false を記載しているため
+14. `fix/home-manager-desktop-item-toggle` — HM モジュールが非 Darwin で
+    desktop item を無条件にインストールしており、自前で `xdg.desktopEntries` を
+    持つ利用者はランチャーに 2 つ表示され、モジュール側を抑止できなかった。
+    `programs.emacs-twist.desktopItem.enable`（default true で現状維持）を追加。
+    実害（重複）と回避策が一文で説明でき、diff も小さい。emacs-config で実利用
+    （`desktopItem.enable = false`）して検証済み
+15. `fix/template` — 閉済み issue #188 を引用（templates.default が宙ぶらりんの件）
+16. `docs/readme` — Quickstart が `nix flake init -t` に言及するため **fix/template が先**
+17. `docs/manual` — 表が `emacsclient.enable` の default=false を記載しているため
     **fix/emacsclient-default が先**。さらに**いきなり PR せず draft PR #16 にコメント
     して意向を聞くのが先**（README 自身が「#16 を API に自信がついたら作り直す」と
-    書いており、メンテナ本人の作業領域のため）
+    書いており、メンテナ本人の作業領域のため）。`desktopItem.enable` 追加分も
+    この表に 1 行足す必要がある
 
 ## elisp-helpers（Wave 2〜3 と並行可。同じメンテナなので全体量は絞る）
 

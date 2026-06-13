@@ -19,6 +19,14 @@ twist の API が「不安定」でも、emacs-config が実際に使うのは�
 > を直接参照しており、フォーク（fenril058/overrides）は未消費。フォーク側の修正を
 > 実機に届けるには、input を `github:fenril058/overrides/local` に切り替えること。
 
+> **注意（デスクトップエントリ）**: HM モジュールは非 Darwin で desktop item を
+> 作るため、emacs-config 側の `xdg.desktopEntries.emacs-nix` と二重になっていた。
+> 2026-06-13 に twist へ `desktopItem.enable` トグルを追加し（`fix/home-manager-desktop-item-toggle`、
+> [[Upstream PR Plan]] 参照）、home-module.nix で `programs.emacs-twist.desktopItem.enable = false`
+> として自前のエントリだけを残すようにした。`xdg.desktopEntries` も生成先は
+> `~/.nix-profile/share/applications/` で、モジュールの `makeDesktopItem` 版と
+> 出力される `.desktop` は実質同等。HM 設定の中では `xdg.desktopEntries` の方が流儀。
+
 ## fork local を参照する（option B）
 
 emacs-config の `flake.nix`:
