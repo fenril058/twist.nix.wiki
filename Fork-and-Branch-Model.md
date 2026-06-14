@@ -73,6 +73,18 @@ origin の旧 `develop` は削除済み。
 
 ## 本家に追従する
 
+**推奨: `upstream-sync` スクリプトで自動化**（`~/.local/bin/upstream-sync`）
+
+```sh
+upstream-sync          # 全 repo（twist.nix / org-babel / elisp-helpers / overrides）
+upstream-sync ~/ghq/github.com/emacs-twist/twist.nix   # 1 repo のみ
+```
+
+コンフリクトなし（happy path）は完全自動。コンフリクト発生時は abort して残り repo を
+継続し、終了後にコンフリクトが起きた repo 名を列挙する。
+
+**手動で行う場合:**
+
 ```sh
 git fetch upstream
 git switch master
