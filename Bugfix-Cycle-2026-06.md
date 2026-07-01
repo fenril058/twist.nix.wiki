@@ -51,6 +51,16 @@ nix develop -c just test
 
 **修正**: コマンド名修正 + 条件反転 + `exit 1` 追加。
 
+**実害はコールドパス限定（2026-07-01 再調査）**: このスクリプトは `generateLockDir` /
+`writerScript` 経由でしか通らない。実運用の `.#lock` / `.#update`（`makeApps` →
+`asAppWritingToRelativeDir` → `write-lock-1.nix`）は別ライタで、`generateLockDir` は
+`makeApps` に未配線・既知消費者（akirak/fenril の emacs-config）とも未使用。
+通常運用は出力先の親が常に work-tree 内なので新旧同一。差が出るのは「親が work-tree 外」
+での実行時のみ（旧＝黙って後段の `git add` で崩れる、新＝即 `exit 1`）。
+なお `git-rev-parse`（ダッシュ形式）は「実在するが `libexec/git-core` が PATH に無いため
+通常解決されない」旧サブコマンド実行ファイルで、「タイポ」よりこの表現が正確。
+→ **PR #221** で送付。本文末で `generateLockDir` の維持意向を質問（[[Upstream PR Plan]]）。
+
 ---
 
 ### fix/tonix-attr-name-regex
@@ -182,7 +192,7 @@ upstream issue #204（shell-maker）と同種の非準拠ヘッダ入力。
 
 | 修正 | PR 化の優先度 | 備考 |
 |---|---|---|
-| fix/write-lock-git-check | 高 | 安全チェックが死んでいるのは重大 |
+| fix/write-lock-git-check | 低 | チェックは死んでいるが実害はコールドパス（`generateLockDir`）限定。PR #221 送付済み |
 | fix/lock-optional-version | 高 | ただし PR #201 と調整が必要 |
 | fix/emacs-builtin-libraries | — | experimental API が呼び出し不能だが未使用。issue #220 で削除提案（PR 保留） |
 | fix/comp-native-pre-emacs30 | 高 | Emacs 28/29 ユーザーへのリグレッション |

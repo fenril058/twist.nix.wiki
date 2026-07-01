@@ -13,6 +13,24 @@
 | twist.nix #218 | `fix/comp-native-pre-emacs30` | ✅ 2026-06-14 マージ済み |
 | org-babel #9 | `fix/params-empty-quoted-value` | ✅ 2026-06-11 マージ済み |
 
+## PR 送付済み・レビュー待ち
+
+| PR | ブランチ | 状態 |
+|---|---|---|
+| twist.nix #221 | `fix/write-lock-git-check` | 🟡 2026-07-01 送付、レビュー待ち |
+
+**#221 の枠付け（#220 で得た知見の再適用）**: 当初は「死んだ安全チェック＝重大」
+として送る想定だったが、調査の結果 **実害はコールドパス限定**と判明。修正対象
+`write-lock-2.bash` は `generateLockDir` / `writerScript` 経由でしか通らず、実運用の
+`.#lock` / `.#update`（`makeApps` → `asAppWritingToRelativeDir` → `write-lock-1.nix`）は
+別ライタを使う。`generateLockDir` は `makeApps` に配線されておらず、akirak/emacs-config
+（API 作者本人）・fenril058/emacs-config とも未使用（CI/justfile は `.#lock` / `.#update`）。
+よって #220 同様「未使用 API では」の疑いがあるが、こちらは (1) akirak が意図的に追加した
+公開 API（`cde4ce6 "Add a new API to generate fresh lock files"`）、(2) `doc` に相棒オプション
+`postCommandOnGeneratingLockDir` 記載あり、という点で #220（事故で壊れた experimental）と
+異なる。削除は主張せず、**2 行の正しさ修正 PR を出し、本文末で `generateLockDir` の維持意向を質問**。
+維持なら fix、retire なら差し替えの判断をメンテナに委ねる。
+
 ## 起票済み・返答待ち
 
 | Issue | 関連ブランチ | 状態 |
@@ -41,8 +59,8 @@
 **Wave 2 — 残り 2 件（実害が大きく diff が小さい）**
 
 - ~~`fix/emacs-builtin-libraries`~~ — PR を送らず issue #220 で削除を提案（上記「起票済み・返答待ち」参照）
-1. `fix/write-lock-git-check` — 死んでいる安全チェック。説明が一文で済む
-2. `fix/lock-version-error-message` — 最小規模（2 行）
+- ~~`fix/write-lock-git-check`~~ — **PR #221 送付済み**（上記「PR 送付済み・レビュー待ち」参照）
+1. `fix/lock-version-error-message` — 最小規模（2 行）
 
 **Wave 3 — パーサ堅牢化（全て回帰テスト付き）**
 
