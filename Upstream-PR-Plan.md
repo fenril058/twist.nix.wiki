@@ -11,14 +11,9 @@
 | twist.nix #216 | `fix/home-manager-docs` | ✅ 2026-06-11 マージ済み |
 | twist.nix #217 | `fix/ci-unit-test-glob` | ✅ 2026-06-11 マージ済み（形変更あり） |
 | twist.nix #218 | `fix/comp-native-pre-emacs30` | ✅ 2026-06-14 マージ済み |
+| twist.nix #221 | `fix/write-lock-git-check` | ✅ 2026-07-01 マージ済み |
+| twist.nix #222 | `fix/lock-version-error-message` | ✅ 2026-07-01 マージ済み |
 | org-babel #9 | `fix/params-empty-quoted-value` | ✅ 2026-06-11 マージ済み |
-
-## PR 送付済み・レビュー待ち
-
-| PR | ブランチ | 状態 |
-|---|---|---|
-| twist.nix #221 | `fix/write-lock-git-check` | 🟡 2026-07-01 送付、レビュー待ち |
-| twist.nix #222 | `fix/lock-version-error-message` | 🟡 2026-07-01 送付、レビュー待ち |
 
 **#221 の枠付け（#220 で得た知見の再適用）**: 当初は「死んだ安全チェック＝重大」
 として送る想定だったが、調査の結果 **実害はコールドパス限定**と判明。修正対象
@@ -32,11 +27,11 @@
 異なる。削除は主張せず、**2 行の正しさ修正 PR を出し、本文末で `generateLockDir` の維持意向を質問**。
 維持なら fix、retire なら差し替えの判断をメンテナに委ねる。
 
-## 起票済み・返答待ち
+## 削除同意済み・PR 待ち
 
 | Issue | 関連ブランチ | 状態 |
 |---|---|---|
-| twist.nix #220 | `fix/emacs-builtin-libraries` | 🟡 2026-07-01 起票、返答待ち |
+| twist.nix #220 | `fix/emacs-builtin-libraries`（→ 削除 PR に転用） | 🟢 2026-07-01 akirak が削除同意、削除 PR 送付待ち |
 
 **#220 の方針**: 当初は `fix/emacs-builtin-libraries`（削除された引数を復元する修正 PR）
 を送る予定だったが、再考の結果 **PR ではなく issue で「削除」を提案**した。
@@ -44,7 +39,11 @@
 (2) `git grep` で定義以外に呼び出しなし、(3) 初出 `97fa151` で experimental 明記、
 (4) `pkgs/emacs/default.nix` の `builtinLibraries`（`callPackage ./builtins.nix {}` 経由、
 実ビルドが通る本線）とロジック重複。よって「直す」より「消す」が筋。
-メンテナが削除に同意すれば削除 PR、修正維持を望めば手元の復元 PR を送る。
+
+**2026-07-01 akirak 返答**: 削除に同意（[comment](https://github.com/emacs-twist/twist.nix/issues/220#issuecomment-4854192998)）。
+唯一の外部利用元だった `emacs-twist/examples` は unmaintained のため archive する、
+と表明。したがって手元の復元 PR は破棄し、**`lib.emacsBuiltinLibraries` を削除する PR**
+を送る（本文で #220 を close する旨を明記）。
 
 **#217 の形変更について**: 送付時は `shopt -s globstar nullglob` で実装していたが、
 メンテナが `find -print0 | while IFS= read -r -d ''` スタイルに差し替えてマージした。
@@ -57,11 +56,12 @@
 
 ## twist.nix
 
-**Wave 2 — 送付完了（#221 / #222、レビュー待ち）**
+**Wave 2 — #221 / #222 マージ済み、#220 は削除 PR 待ち**
 
-- ~~`fix/emacs-builtin-libraries`~~ — PR を送らず issue #220 で削除を提案（上記「起票済み・返答待ち」参照）
-- ~~`fix/write-lock-git-check`~~ — **PR #221 送付済み**（上記「PR 送付済み・レビュー待ち」参照）
-- ~~`fix/lock-version-error-message`~~ — **PR #222 送付済み**（上記「PR 送付済み・レビュー待ち」参照）
+- ~~`fix/emacs-builtin-libraries`~~ — PR を送らず issue #220 で削除を提案。**akirak が削除同意**、
+  削除 PR を送る段階（上記「削除同意済み・PR 待ち」参照）
+- ~~`fix/write-lock-git-check`~~ — **PR #221 マージ済み**（上記「送付済み・マージ済み」参照）
+- ~~`fix/lock-version-error-message`~~ — **PR #222 マージ済み**（上記「送付済み・マージ済み」参照）
 
 **Wave 3 — パーサ堅牢化（全て回帰テスト付き）**
 
