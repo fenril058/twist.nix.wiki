@@ -24,8 +24,11 @@
 よって #220 同様「未使用 API では」の疑いがあるが、こちらは (1) akirak が意図的に追加した
 公開 API（`cde4ce6 "Add a new API to generate fresh lock files"`）、(2) `doc` に相棒オプション
 `postCommandOnGeneratingLockDir` 記載あり、という点で #220（事故で壊れた experimental）と
-異なる。削除は主張せず、**2 行の正しさ修正 PR を出し、本文末で `generateLockDir` の維持意向を質問**。
-維持なら fix、retire なら差し替えの判断をメンテナに委ねる。
+異なる。削除は主張せず、**2 行の正しさ修正 PR を出し、本文末で `generateLockDir` の維持意向を質問**した。
+
+**2026-07-01 決着**: akirak は **`generateLockDir` を維持**すると回答（設定リポジトリごとに
+複数の lock ディレクトリを扱う場面が必要なため）。バグは内部利用のみで表面化しなかったと
+コメントしつつ、2 行修正をそのままマージ。判断は fix 側に確定（retire は取らず）。
 
 ## 削除同意済み・PR 待ち
 
