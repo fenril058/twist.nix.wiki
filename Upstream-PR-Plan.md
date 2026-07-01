@@ -18,6 +18,7 @@
 | PR | ブランチ | 状態 |
 |---|---|---|
 | twist.nix #221 | `fix/write-lock-git-check` | 🟡 2026-07-01 送付、レビュー待ち |
+| twist.nix #222 | `fix/lock-version-error-message` | 🟡 2026-07-01 送付、レビュー待ち |
 
 **#221 の枠付け（#220 で得た知見の再適用）**: 当初は「死んだ安全チェック＝重大」
 として送る想定だったが、調査の結果 **実害はコールドパス限定**と判明。修正対象
@@ -56,11 +57,11 @@
 
 ## twist.nix
 
-**Wave 2 — 残り 2 件（実害が大きく diff が小さい）**
+**Wave 2 — 送付完了（#221 / #222、レビュー待ち）**
 
 - ~~`fix/emacs-builtin-libraries`~~ — PR を送らず issue #220 で削除を提案（上記「起票済み・返答待ち」参照）
 - ~~`fix/write-lock-git-check`~~ — **PR #221 送付済み**（上記「PR 送付済み・レビュー待ち」参照）
-1. `fix/lock-version-error-message` — 最小規模（2 行）
+- ~~`fix/lock-version-error-message`~~ — **PR #222 送付済み**（上記「PR 送付済み・レビュー待ち」参照）
 
 **Wave 3 — パーサ堅牢化（全て回帰テスト付き）**
 

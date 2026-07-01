@@ -39,6 +39,12 @@ nix develop -c just test
 
 **修正**: 補間前に `toString` を挟む。
 
+**PR の売りは「現在の実害」でなく「将来の診断品質」（2026-07-01）**: 現行 Nix は
+flake.lock を version 7 で書くので `else` 分岐は通常踏まれない。価値は「次に Nix が
+schema version を上げた瞬間、全利用者がこの分岐に入り、本来の
+`Unsupported flake.lock version N` でなく `cannot coerce an integer to a string: N`
+を食う」点。**壊れた診断は診断なしより悪い**という枠付けで送付。→ **PR #222**。
+
 ---
 
 ### fix/write-lock-git-check
