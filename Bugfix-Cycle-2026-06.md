@@ -147,7 +147,16 @@ upstream issue #204（shell-maker）と同種の非準拠ヘッダ入力。
 スタイル整理コミット `db3c0b0` が `@args`-forwarded の引数
 （`stdenv`、`ripgrep`、`emacs`）を「未使用」として削除したが、実際には使われていた。
 
-**修正**: 削除された引数を復元。
+**修正（手元ブランチ）**: 削除された引数を復元。
+
+**ただし実害はない**: この関数は `flake.nix` の `lib` 経由で公開される experimental API
+（初出 `97fa151`）だが、`git grep emacsBuiltinLibraries` は定義以外にヒットせず、
+実消費者（emacs-config）でも未使用。実ビルドの `builtinLibraries` は
+`pkgs/emacs/default.nix` の `callPackage ./builtins.nix {}` という別経路（健全）を通るため、
+壊れた `lib` ラッパーは踏まれない。`builtins.nix` 自体は生きている。
+
+**方針**: 重複した未使用 API を「直す」より「消す」が筋と判断し、修正 PR を送らず
+**issue #220** で削除を提案（2026-07-01 起票、返答待ち）。→ [[Upstream PR Plan]]
 
 ---
 
@@ -175,7 +184,7 @@ upstream issue #204（shell-maker）と同種の非準拠ヘッダ入力。
 |---|---|---|
 | fix/write-lock-git-check | 高 | 安全チェックが死んでいるのは重大 |
 | fix/lock-optional-version | 高 | ただし PR #201 と調整が必要 |
-| fix/emacs-builtin-libraries | 高 | public API が呼び出し不能 |
+| fix/emacs-builtin-libraries | — | experimental API が呼び出し不能だが未使用。issue #220 で削除提案（PR 保留） |
 | fix/comp-native-pre-emacs30 | 高 | Emacs 28/29 ユーザーへのリグレッション |
 | fix/parse-use-package-edge-cases | 中 | エッジケース |
 | その他 | 中〜低 | バグではあるが重篤度は低い |

@@ -13,6 +13,20 @@
 | twist.nix #218 | `fix/comp-native-pre-emacs30` | ✅ 2026-06-14 マージ済み |
 | org-babel #9 | `fix/params-empty-quoted-value` | ✅ 2026-06-11 マージ済み |
 
+## 起票済み・返答待ち
+
+| Issue | 関連ブランチ | 状態 |
+|---|---|---|
+| twist.nix #220 | `fix/emacs-builtin-libraries` | 🟡 2026-07-01 起票、返答待ち |
+
+**#220 の方針**: 当初は `fix/emacs-builtin-libraries`（削除された引数を復元する修正 PR）
+を送る予定だったが、再考の結果 **PR ではなく issue で「削除」を提案**した。
+`lib.emacsBuiltinLibraries` は (1) `db3c0b0` 以来 master で壊れたまま（呼べば即エラー）、
+(2) `git grep` で定義以外に呼び出しなし、(3) 初出 `97fa151` で experimental 明記、
+(4) `pkgs/emacs/default.nix` の `builtinLibraries`（`callPackage ./builtins.nix {}` 経由、
+実ビルドが通る本線）とロジック重複。よって「直す」より「消す」が筋。
+メンテナが削除に同意すれば削除 PR、修正維持を望めば手元の復元 PR を送る。
+
 **#217 の形変更について**: 送付時は `shopt -s globstar nullglob` で実装していたが、
 メンテナが `find -print0 | while IFS= read -r -d ''` スタイルに差し替えてマージした。
 今後の shell スクリプト系 PR は `find` スタイルに揃える方が通りやすい。
@@ -24,11 +38,11 @@
 
 ## twist.nix
 
-**Wave 2 — 残り 3 件（実害が大きく diff が小さい）**
+**Wave 2 — 残り 2 件（実害が大きく diff が小さい）**
 
-1. `fix/emacs-builtin-libraries` — 公開 API が呼び出し不能。原因コミット `db3c0b0` を引用
-2. `fix/write-lock-git-check` — 死んでいる安全チェック。説明が一文で済む
-3. `fix/lock-version-error-message` — 最小規模（2 行）
+- ~~`fix/emacs-builtin-libraries`~~ — PR を送らず issue #220 で削除を提案（上記「起票済み・返答待ち」参照）
+1. `fix/write-lock-git-check` — 死んでいる安全チェック。説明が一文で済む
+2. `fix/lock-version-error-message` — 最小規模（2 行）
 
 **Wave 3 — パーサ堅牢化（全て回帰テスト付き）**
 
