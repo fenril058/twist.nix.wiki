@@ -106,6 +106,14 @@
 3. `fix/hg-url-prefix-regex`
 4. `fix/parse-pkg-unquoted-requires`
 5. `fix/gitlab-subgroup-repo` — 挙動変更を含むため最後
+6. **未着手** — [twist.nix #225](https://github.com/emacs-twist/twist.nix/issues/225)
+   （2026-07-13 報告、当方バックログには未収載の新規案件）。
+   `elpa-packages` の `(embark-consult :url embark ...)` のようにパッケージシンボルで
+   別エントリを指す `:url` を、`flakeRefAttrsFromElpaAttrs`（`elisp-helpers/lib/`）が
+   解決せずに相対 Git URL として `fetchTree` に渡してしまい lock 生成が失敗する。
+   `parseElpaPackages` も同じく elisp-helpers 側。twist.nix 側の呼び出し元は
+   `pkgs/emacs/data/inventory/elpa.nix:96`。上記 5 件（Cask 解析・空 files 展開・
+   hg URL 正規表現・pkg 解析・GitLab サブグループ）とはコードパスが独立。
 
 ## org-babel（同上）
 
