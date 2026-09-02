@@ -16,11 +16,14 @@
 - 上流の再フォーマットで twist.nix の 2 本が master に当たらなくなったが、`local` 側に解決済みのコミットがあるので、そこから切り直せば済む。
 - `fix/template` と `docs/manual` は、メンテナが過去に明示した方針と正面から衝突するので、**PR の形を変える**（後述）。
 - 計画に載っていなかった `fix/tonix-attr-name-regex` を Wave 3 に追加する。
+- 上流の open issue 11 件と discussion 5 件を通しで見て、各 PR から引用できるものを整理した（→「上流 issue / discussion の棚卸し」）。
+- akirak 自身がバグと認めたまま 2 年半 open の #149（`:renames`）を新規候補に加えた。
 
 見直しの検証方法は以下のとおり。
 
 - 各ブランチについて `git merge-tree --write-tree master <branch>` で master への適用可否を確認した。
 - 適用できるブランチについては、変更対象の行が master に残っていることを `git show master:<file>` で個別に確認した（＝バグが未修正であることの確認）。
+- 上流 issue は open 全件を読み、各ブランチの主題で closed も検索した。
 - `local`（master `35b0bbe` にリベース済み）で単体テストが全て通ることを確認した。
   `bash -O globstar -O nullglob -o pipefail -c 'nix-instantiate --strict --eval --json pkgs/build-support/**/test*.nix | jq'` が 5 ファイルとも `[]` を返す。
 
@@ -72,6 +75,41 @@ master への push は 2026-08-17 の `35b0bbe` が最後で、それ以降は�
 #228（`buildInfo` が include される texi を独立マニュアル扱いする）と #230（`type = "melpa"` が symlink の recipe を除外する）は、akirak が設計上の理由で難色を示しており、こちらから追わない。
 #227（flake の subdirectory 参照の回避）は akirak 自身の課題。
 
+## 上流 issue / discussion の棚卸し（2026-09-02）
+
+open issue 11 件と discussion 5 件を通しで確認し、各ブランチから引用できるもの・追わないものを整理した。
+
+### PR 本文から引用するもの
+
+| 引用先 | 状態 | 使うブランチ | 使い方 |
+|---|---|---|---|
+| #204 | CLOSED (2025-09-08) | `fix/parse-headers-continuation` | 非準拠ヘッダで評価が落ちた実報告。「サポートしろではなくクラッシュをやめるだけ」 |
+| #209 | OPEN (2026-01-21) | `fix/parse-use-package-edge-cases` | akirak が「elisp は評価せず静的走査のみ」と明言。**close はしない**（条件分岐対応の要望であり、こちらの修正は別物） |
+| #188 | CLOSED (2025-03-02) | template 参照の削除 | template が壊れているという報告。修正せず close された経緯 |
+| #206 | OPEN (2025-11-15) | `docs/readme` | 新規利用者のドキュメント不満。ただし akirak の返答（2026-05-28）は「AI 製コメント」への皮肉で温度は低いので、前面に出さず補強程度に使う |
+| #160 | OPEN (2024-05-28) | `fix/lock-optional-version` | GNU ELPA の旧アーカイブ消滅と `archive.lock` の脆さ。#201 の背景でもある |
+| elisp-helpers #37 | OPEN (2022-12-10) | `fix/expand-files-empty-spec` | package-build の files spec に追随する必要があるという akirak 自身の課題。こちらの修正はその方向に沿う |
+| org-babel #6 | OPEN (2024-08-08) | `fix/tangle-arg-untagged-blocks` | `tangleArg` のリスト化要望。`elem` で自然に拡張できる布石になる |
+| overrides の背景 #61 | OPEN (2022-11-15) | overrides の 4 本 | akirak は overrides リポジトリを「共有可能な override 置き場」にする意図で、テストスイート整備後に close する意向。壊れた override の修正はその路線に沿う |
+
+`fix/emacsclient-default` と `fix/home-manager-desktop-item-toggle` に対応する issue は存在しない。
+引用に頼らず、実害（前者は `default` 未設定で評価エラー、後者はランチャー重複）を本文で説明する。
+
+### 追わないもの
+
+- #227（flake の subdirectory 参照）は akirak 自身の課題。
+- #228（texi の include をマニュアル扱い）と #230（melpa registry が symlink を除外）は、akirak が設計上の理由で難色を示している。
+- #186（recipe 更新の検知）、#152（mu4e など外部成果物依存）、#65（build 関数の公開）は設計課題で、バグ修正のウェーブとは別軸。
+- #112 / #135 は当時の設定・CI の問題で close 済み。こちらのブランチとは無関係。
+
+### メンテナの反応速度について
+
+こちらの小さな修正 PR（#216〜#223）は当日〜翌日にマージされている。
+一方 PR #192（darwin の Emacs.app 出力、cmacrae, 2025-06-19）は 1 年以上 open のままで、discussion #193 で利用者が同じ問題に当たっている。
+PR #16（マニュアル draft）も 2022 年から放置されている。
+つまり**小さく明らかに正しい修正は通るが、モジュールの設計に踏み込む変更は滞留する**。
+`fix/home-manager-desktop-item-toggle` は既存の挙動を default で維持する最小の追加に留める。
+
 ## ブランチ現況（twist.nix）
 
 `master` = `35b0bbe` に対する状態。
@@ -122,8 +160,12 @@ master への push は 2026-08-17 の `35b0bbe` が最後で、それ以降は�
 9. `fix/lock-optional-version` — **PR #201（archive 廃止 draft）との干渉を本文で明示**。
    「#201 が先に入るなら `archiveLockData` 側の hunk は落とす」と書いておく。
    ただし #201 は 2025-09-25 を最後に 1 年近く動いておらず、優先度は低いと見てよい。
+   `archive.lock` の脆さ自体は #160 に背景があるので、本文で触れると位置づけが伝わる。
 
 ### Wave 5 — home-manager モジュール
+
+この 2 本に対応する upstream issue はない。
+モジュールの設計に踏み込む PR は滞留しがち（#192 が 1 年以上 open）なので、実害の説明を短く、diff を最小に保つ。
 
 10. `fix/emacsclient-default` — `emacsclient.enable` は `default` がないため、設定しない利用者は評価エラーになる。
     リポジトリ側の `test/home.nix:23` が `emacsclient.enable = true;` を明示しているため CI では露見しない、という点を本文に書く。
@@ -158,6 +200,7 @@ issue #188（template が壊れている報告）も、修正ではなく「terl
 現状の `docs/readme` は Quickstart で `nix flake init -t github:emacs-twist/twist.nix` を案内しており、template の存在が前提になっている。
 上記のとおり template は復活させない方針にするので、**Quickstart から template の節を落とし、Configuration Examples への誘導に置き換える**必要がある。
 それ以外（誤りの修正・主要機能の可視化）は master の README（2026-01-01 の `418850d` 以降変化なし）に対してそのまま有効。
+#206（新規利用者からのドキュメント不満）を補強に使えるが、akirak の返答は温度が低いので前面には出さない。
 
 ### docs/manual
 
@@ -178,7 +221,7 @@ akirak は draft PR #16 で 2024-01-04 に次のように述べている。
 5 本とも master にそのまま当たる。
 
 1. `fix/parse-cask-no-development` — development セクション無しは実世界で最頻の形式。最小規模で議論の余地なし。
-2. `fix/expand-files-empty-spec`
+2. `fix/expand-files-empty-spec` — elisp-helpers #37（package-build の files spec に追随する必要がある、という akirak 自身の課題）を引用できる。
 3. `fix/hg-url-prefix-regex`
 4. `fix/parse-pkg-unquoted-requires`
 5. `fix/gitlab-subgroup-repo` — 挙動変更を含むため最後。
@@ -199,6 +242,8 @@ akirak は draft PR #16 で 2024-01-04 に次のように述べている。
 
 ## overrides
 
+twist.nix #61 で akirak は overrides リポジトリを「共有可能な override 置き場」として整備し、テストスイートを入れたら close する意向を示している。
+壊れた override を直す PR はその路線にそのまま乗る。
 上流 master は `3911769`（2026-05-05）で、以降変化なし。
 4 本とも master にそのまま当たり、`pkgs.substituteAll` も `elisp/lsp-bridge.nix:4` に残ったまま。
 送付順は実害の大きさと diff の小ささを優先し、挙動変更を含むものを最後とする。
@@ -224,6 +269,15 @@ akirak は draft PR #16 で 2024-01-04 に次のように述べている。
 
 いずれも**未検証**。
 報告するなら、合成した `elpa-packages` を食わせて `elpa.nix` を直接評価する最小再現を先に作る。
+
+### issue #149（`:renames` の宛先が空のとき）
+
+#149（2024-01-11, brsvh）は magit-section を GNU ELPA から入れると `mv: missing destination file operand` でビルドが落ちるという報告で、akirak が「`:renames` の扱いのバグだと思う、後で直す」と認めたまま 2 年半 open になっている。
+メンテナが自認しているバグなので通りやすい題材だが、**現状の master では原因が特定できていない**。
+`pkgs/emacs/build/default.nix` の `renamePhase` は `dest == ""` を `.` に写す処理を持っており、これは `eb22dd9`（2022-01-12）から入っていて報告より古い。
+したがって「宛先が空だから引数が足りない」という単純な筋ではない。
+着手するなら、まず magit-section の GNU ELPA エントリで再現を取り、`renamePhase` が実際に生成する `mv` 行を確認するところから始める。
+再現しないなら、その旨をコメントして close を提案する方が価値がある。
 
 ## PR 本文の作法
 
