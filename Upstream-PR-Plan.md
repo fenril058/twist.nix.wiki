@@ -1,8 +1,28 @@
 # Upstream PR Plan
 
 2026-06 バグ修正サイクル（→ [[Bugfix Cycle 2026-06]]）の成果を本家に送る計画。
-ワンメンテナ（akirak）のリポジトリなので、**一度に 3〜4 件まで、返答を見てから
-次のウェーブ**を原則とする。修正内容・再現コマンドの材料は [[Bugfix Cycle 2026-06]] 参照。
+ワンメンテナ（akirak）のリポジトリなので、**一度に 3〜4 件まで、返答を見てから次のウェーブ**を原則とする。
+修正内容・再現コマンドの材料は [[Bugfix Cycle 2026-06]] 参照。
+
+**最終見直し: 2026-09-02**（前回の更新は 2026-07-13）。
+見直し時点の上流 master は `35b0bbe`（2026-08-17）。
+
+## 2026-09-02 見直しの結論
+
+- twist.nix #223（`lib.emacsBuiltinLibraries` の削除）は 2026-07-02 にマージ済みで、「削除同意済み・PR 待ち」の項目は消滅した。
+- twist.nix #225 は akirak 自身が #226 で修正し、2026-07-14 に close された。
+  修正は elisp-helpers ではなく twist.nix の `pkgs/emacs/data/inventory/elpa.nix` に入ったので、elisp-helpers のバックログからこの項目を外す。
+- 未送付ブランチが直そうとしているバグは、twist.nix・elisp-helpers・org-babel・overrides のいずれも上流 master に残っている。
+- 上流の再フォーマットで twist.nix の 2 本が master に当たらなくなったが、`local` 側に解決済みのコミットがあるので、そこから切り直せば済む。
+- `fix/template` と `docs/manual` は、メンテナが過去に明示した方針と正面から衝突するので、**PR の形を変える**（後述）。
+- 計画に載っていなかった `fix/tonix-attr-name-regex` を Wave 3 に追加する。
+
+見直しの検証方法は以下のとおり。
+
+- 各ブランチについて `git merge-tree --write-tree master <branch>` で master への適用可否を確認した。
+- 適用できるブランチについては、変更対象の行が master に残っていることを `git show master:<file>` で個別に確認した（＝バグが未修正であることの確認）。
+- `local`（master `35b0bbe` にリベース済み）で単体テストが全て通ることを確認した。
+  `bash -O globstar -O nullglob -o pipefail -c 'nix-instantiate --strict --eval --json pkgs/build-support/**/test*.nix | jq'` が 5 ファイルとも `[]` を返す。
 
 ## 送付済み・マージ済み
 
@@ -13,135 +33,208 @@
 | twist.nix #218 | `fix/comp-native-pre-emacs30` | ✅ 2026-06-14 マージ済み |
 | twist.nix #221 | `fix/write-lock-git-check` | ✅ 2026-07-01 マージ済み |
 | twist.nix #222 | `fix/lock-version-error-message` | ✅ 2026-07-01 マージ済み |
+| twist.nix #223 | `fix/remove-emacs-builtin-libraries` | ✅ 2026-07-02 マージ済み（issue #220 を close） |
 | org-babel #9 | `fix/params-empty-quoted-value` | ✅ 2026-06-11 マージ済み |
 
-**#221 の枠付け（#220 で得た知見の再適用）**: 当初は「死んだ安全チェック＝重大」
-として送る想定だったが、調査の結果 **実害はコールドパス限定**と判明。修正対象
-`write-lock-2.bash` は `generateLockDir` / `writerScript` 経由でしか通らず、実運用の
-`.#lock` / `.#update`（`makeApps` → `asAppWritingToRelativeDir` → `write-lock-1.nix`）は
-別ライタを使う。`generateLockDir` は `makeApps` に配線されておらず、akirak/emacs-config
-（API 作者本人）・fenril058/emacs-config とも未使用（CI/justfile は `.#lock` / `.#update`）。
-よって #220 同様「未使用 API では」の疑いがあるが、こちらは (1) akirak が意図的に追加した
-公開 API（`cde4ce6 "Add a new API to generate fresh lock files"`）、(2) `doc` に相棒オプション
-`postCommandOnGeneratingLockDir` 記載あり、という点で #220（事故で壊れた experimental）と
-異なる。削除は主張せず、**2 行の正しさ修正 PR を出し、本文末で `generateLockDir` の維持意向を質問**した。
+#223 により、手元の `fix/emacs-builtin-libraries`（削除された引数を復元する旧案）は完全に不要になった。
+このブランチは削除してよい。
 
-**2026-07-01 決着**: akirak は **`generateLockDir` を維持**すると回答（設定リポジトリごとに
-複数の lock ディレクトリを扱う場面が必要なため）。バグは内部利用のみで表面化しなかったと
-コメントしつつ、2 行修正をそのままマージ。判断は fix 側に確定（retire は取らず）。
+**#221 / #220 の顛末**: #220 は「壊れたまま誰も呼んでいない experimental API は直すより消す」と issue で提案し、akirak が削除に同意して #223 で決着した。
+#221 は同じ「未使用 API では」の疑いがありながら、akirak が意図的に追加した公開 API（`cde4ce6`）で `doc` にも記載があるため、削除は主張せず 2 行の正しさ修正として送り、`generateLockDir` の維持意向を本文で質問した。
+akirak は「設定リポジトリごとに複数の lock ディレクトリを扱う場面がある」として **`generateLockDir` を維持**すると回答し、修正をそのままマージした。
 
-## 削除同意済み・PR 待ち
+**記録の訂正**: 当時「`generateLockDir` は `makeApps` に配線されておらず、CI/justfile は `.#lock` / `.#update` を使う」と書いたが、これは誤りだった。
+`.github/workflows/smoke-test.yml:59` が `nix develop -c just local-lock-2` を実行し、この recipe（`test/justfile`）が `nix run .#emacs.generateLockDir` を 3 回呼ぶ。
+`local-lock-2` は 2023-11 の `ccb2408` から存在する。
+つまり `write-lock-2.bash` 側の経路は CI で実際に踏まれており、akirak が維持を選んだのは自然な判断だった。
+`just test` のターゲット依存には含まれないので、手元の `just test` だけでは踏まない点に注意。
 
-| Issue | 関連ブランチ | 状態 |
-|---|---|---|
-| twist.nix #220 | `fix/emacs-builtin-libraries`（→ 削除 PR に転用） | 🟢 2026-07-01 akirak が削除同意、削除 PR 送付待ち |
-
-**#220 の方針**: 当初は `fix/emacs-builtin-libraries`（削除された引数を復元する修正 PR）
-を送る予定だったが、再考の結果 **PR ではなく issue で「削除」を提案**した。
-`lib.emacsBuiltinLibraries` は (1) `db3c0b0` 以来 master で壊れたまま（呼べば即エラー）、
-(2) `git grep` で定義以外に呼び出しなし、(3) 初出 `97fa151` で experimental 明記、
-(4) `pkgs/emacs/default.nix` の `builtinLibraries`（`callPackage ./builtins.nix {}` 経由、
-実ビルドが通る本線）とロジック重複。よって「直す」より「消す」が筋。
-
-**2026-07-01 akirak 返答**: 削除に同意（[comment](https://github.com/emacs-twist/twist.nix/issues/220#issuecomment-4854192998)）。
-唯一の外部利用元だった `emacs-twist/examples` は unmaintained のため archive する、
-と表明。したがって手元の復元 PR は破棄し、**`lib.emacsBuiltinLibraries` を削除する PR**
-を送る（本文で #220 を close する旨を明記）。
-
-**#217 の形変更について**: 送付時は `shopt -s globstar nullglob` で実装していたが、
-メンテナが `find -print0 | while IFS= read -r -d ''` スタイルに差し替えてマージした。
+**#217 の形変更について**: 送付時は `shopt -s globstar nullglob` で実装していたが、メンテナが `find -print0 | while IFS= read -r -d ''` スタイルに差し替えてマージした。
 今後の shell スクリプト系 PR は `find` スタイルに揃える方が通りやすい。
 
-**追従作業（2026-06-14 実施）**:
-- twist.nix: master を `29c2a8f` まで ff、local を rebase（#216/#217 コミットはドロップ）
-- org-babel: master を `e39a14e` まで ff、local を rebase（#9 コミットはドロップ）
-- マージ済み topic ブランチをローカルから削除（origin 残あり）
+## 上流の変化（2026-07-13 → 2026-09-02）
 
-## twist.nix
+| 日付 | コミット / PR | 内容 | 手元への影響 |
+|---|---|---|---|
+| 2026-07-14 | `a4dd74c` | `pkgs/emacs/data/inventory/elpa.nix` を nixfmt-rfc-style で再整形 | `fix/elpa-test-file-filter` が競合 |
+| 2026-07-14 | `8db7378` (#226) | `elpa-packages` のシンボル参照 `:url` を解決（issue #225 を close） | 同ファイル。elisp-helpers 側の課題ではなくなった |
+| 2026-07-14 | `5842f39` | deadnix 準拠 | 今後の PR も deadnix を通す必要がある |
+| 2026-07-19 | `a09347c` (#232) | `makeApps` が作る app に description を設定 | 競合なし |
+| 2026-08-02 | `6d770ec` (#235) | `pkgs/emacs/lock/flake-lock.nix`（死にコード）を削除、issue #234 を close | `generateLockDir` 自体は維持。lock 系ブランチに影響なし |
+| 2026-08-16 | `dd54307` (#236) | `modules/home-manager.nix` を再整形 | `fix/home-manager-desktop-item-toggle` が競合 |
+| 2026-08-16 | `14ff510` (#236) | `stdenv.isDarwin` → `stdenv.hostPlatform.isDarwin` | home-manager 系ブランチは新しい書き方に合わせる |
 
-**Wave 2 — #221 / #222 マージ済み、#220 は削除 PR 待ち**
+これ以外は dependabot の bump のみ。
+master への push は 2026-08-17 の `35b0bbe` が最後で、それ以降は静かな状態。
 
-- ~~`fix/emacs-builtin-libraries`~~ — PR を送らず issue #220 で削除を提案。**akirak が削除同意**、
-  削除 PR を送る段階（上記「削除同意済み・PR 待ち」参照）
-- ~~`fix/write-lock-git-check`~~ — **PR #221 マージ済み**（上記「送付済み・マージ済み」参照）
-- ~~`fix/lock-version-error-message`~~ — **PR #222 マージ済み**（上記「送付済み・マージ済み」参照）
+新しい外部報告者（ren-lingyu）が 2026-07-13〜14 に #225 / #228 / #230 を立てている。
+#225 は上記のとおり修正済み。
+#228（`buildInfo` が include される texi を独立マニュアル扱いする）と #230（`type = "melpa"` が symlink の recipe を除外する）は、akirak が設計上の理由で難色を示しており、こちらから追わない。
+#227（flake の subdirectory 参照の回避）は akirak 自身の課題。
 
-**Wave 3 — パーサ堅牢化（全て回帰テスト付き）**
+## ブランチ現況（twist.nix）
 
-4. `fix/parse-headers-continuation` — **#204 を必ず引用**。「非準拠ヘッダをサポート
-   しろではなく、クラッシュをやめるだけ」という枠付けがメンテナの close 判断と整合する
-5. `fix/parse-use-package-edge-cases`
-6. `fix/parse-setup-non-list-forms`
-7. `fix/gitmodules-single-char-name`
-8. `fix/elpa-test-file-filter`
+`master` = `35b0bbe` に対する状態。
 
-**Wave 4 — lock 層（やや説明が必要）**
+| ブランチ | master への適用 | 対象バグ | 備考 |
+|---|---|---|---|
+| `fix/parse-headers-continuation` | ✅ | 残存 | |
+| `fix/parse-use-package-edge-cases` | ✅ | 残存 | |
+| `fix/parse-setup-non-list-forms` | ✅ | 残存 | |
+| `fix/gitmodules-single-char-name` | ✅ | 残存 | |
+| `fix/tonix-attr-name-regex` | ✅ | 残存 | 旧計画に載っていなかった |
+| `fix/elpa-test-file-filter` | ❌ 競合 | 残存 | `local` の `ac5a14a`（解決済み・nixfmt 準拠）から切り直す |
+| `fix/find-from-pinned-error` | ✅ | 残存 | |
+| `fix/write-lock-touch-only-emitted-files` | ✅ | 残存 | |
+| `fix/lock-optional-version` | ✅ | 残存 | |
+| `fix/emacsclient-default` | ✅ | 残存 | |
+| `fix/home-manager-desktop-item-toggle` | ❌ 競合 | 残存 | `local` の `7bad99e`（解決済み・`hostPlatform` 対応）から切り直す |
+| `fix/template` | ✅ | — | 方針変更（後述） |
+| `docs/readme` | ✅ | — | template の扱いに依存（後述） |
+| `docs/manual` | ✅ | — | 方針変更（後述） |
+| `fix/emacs-builtin-libraries` | — | 解決済み | #223 で不要。削除してよい |
 
-9. `fix/find-from-pinned-error`
-10. `fix/write-lock-touch-only-emitted-files`
-11. `fix/lock-optional-version` — **PR #201（archive 廃止 draft）との干渉を本文で明示**。
-    「#201 が先に入るなら archiveLockData 側の hunk は落とす」と書いておく
+競合 2 本は、`local` が master `35b0bbe` にリベース済みで該当コミットがそのまま master に載る形になっているため、`git checkout -b <topic> master && git cherry-pick <sha>` で切り直せる。
 
-**Wave 5 — 機能・ドキュメント（依存順あり、調整が必要なので最後）**
+## 送付計画
 
-12. `fix/emacsclient-default`
-13. `fix/home-manager-desktop-item-toggle` — HM モジュールが非 Darwin で
-    desktop item を無条件にインストールしており、自前で `xdg.desktopEntries` を
-    持つ利用者はランチャーに 2 つ表示され、モジュール側を抑止できなかった。
-    `programs.emacs-twist.desktopItem.enable`（default true で現状維持）を追加。
-    実害（重複）と回避策が一文で説明でき、diff も小さい。emacs-config で実利用
-    （`desktopItem.enable = false`）して検証済み
-14. `fix/template` — 閉済み issue #188 を引用（templates.default が宙ぶらりんの件）
-15. `docs/readme` — Quickstart が `nix flake init -t` に言及するため **fix/template が先**
-16. `docs/manual` — 表が `emacsclient.enable` の default=false を記載しているため
-    **fix/emacsclient-default が先**。さらに**いきなり PR せず draft PR #16 にコメント
-    して意向を聞くのが先**（README 自身が「#16 を API に自信がついたら作り直す」と
-    書いており、メンテナ本人の作業領域のため）。`desktopItem.enable` 追加分も
-    この表に 1 行足す必要がある
+### Wave 3a — パーサ堅牢化（回帰テスト付き）
 
-## elisp-helpers（Wave 2〜3 と並行可。同じメンテナなので全体量は絞る）
+1. `fix/parse-headers-continuation` — **#204 を必ず引用**。
+   「非準拠ヘッダをサポートしろではなく、クラッシュをやめるだけ」という枠付けがメンテナの close 判断と整合する。
+2. `fix/parse-use-package-edge-cases` — **#209 を引用できる**。
+   akirak は #209 で「twist.nix は elisp を評価せず `use-package` 宣言を静的に走査するだけ」と明言している。
+   よって「解釈できない形を解釈しろ」ではなく「静的走査が解釈できない形で評価エラーにならない」という枠付けにする（#204 と同じ形）。
+3. `fix/parse-setup-non-list-forms`
 
-1. `fix/parse-cask-no-development` — development セクション無しは実世界で最頻の形式。最小規模で議論の余地なし
+### Wave 3b — パーサ堅牢化の残り
+
+4. `fix/gitmodules-single-char-name`
+5. `fix/tonix-attr-name-regex` — 1 文字の attr 名が不要にクォートされる正規表現の修正。
+   詳細は [[Nix Regex and String Gotchas]] と [[Bugfix Cycle 2026-06]]。
+6. `fix/elpa-test-file-filter` — 切り直しが必要。
+   #226 で同じファイルに手が入っているので、リベース後の形で再度単体テストを通してから送る。
+
+### Wave 4 — lock 層（やや説明が必要）
+
+7. `fix/find-from-pinned-error`
+8. `fix/write-lock-touch-only-emitted-files` — `write-lock-1.nix` は `.#lock` / `.#update` が通る実運用パスなので、#221 と違い「コールドパス」ではない。
+9. `fix/lock-optional-version` — **PR #201（archive 廃止 draft）との干渉を本文で明示**。
+   「#201 が先に入るなら `archiveLockData` 側の hunk は落とす」と書いておく。
+   ただし #201 は 2025-09-25 を最後に 1 年近く動いておらず、優先度は低いと見てよい。
+
+### Wave 5 — home-manager モジュール
+
+10. `fix/emacsclient-default` — `emacsclient.enable` は `default` がないため、設定しない利用者は評価エラーになる。
+    リポジトリ側の `test/home.nix:23` が `emacsclient.enable = true;` を明示しているため CI では露見しない、という点を本文に書く。
+11. `fix/home-manager-desktop-item-toggle` — 切り直しが必要。
+    非 Darwin で desktop item が無条件にインストールされ、自前で `xdg.desktopEntries` を持つ利用者はランチャーに 2 つ表示されるが、モジュール側を抑止できない。
+    `programs.emacs-twist.desktopItem.enable`（default true で現状維持）を追加する。
+    emacs-config で `desktopItem.enable = false` を実利用して検証済み。
+
+### Wave 6 — 要相談（PR の前に意向確認）
+
+12. flake の `templates` 参照（`fix/template` の代替）— 後述。
+13. `docs/readme` — 後述。
+14. `docs/manual` — 後述。
+
+## 方針変更が必要なもの
+
+### template（`fix/template` → 「宙ぶらりんの参照を消す」PR）
+
+`1db931c`（2025-03-05, "chore: Drop the flake template"）で akirak は template ディレクトリを意図的に削除している。
+コミットメッセージは「outdated かつ unmaintained。ちゃんとしたドキュメントサイトができるまでは動く実例を参照してもらう方がよい。template は役に立たないのでいったん消す」。
+issue #188（template が壊れている報告）も、修正ではなく「terlar/emacs-config を見てほしい」という返答で 2025-03-03 に close されている。
+
+一方で `flake.nix:17-22` の `templates.default = { path = ./template; }` は残っており、master には `template/` が存在しない。
+つまり上流に残っているのは「削除し損ねた宙ぶらりんの参照」で、これは #220 → #223 と同じ形（壊れた参照は直すより消す）で片付けられる。
+
+- **推奨**: `flake.nix` から `templates` 出力を削除する最小 PR を出し、本文で `1db931c` と #188 を引用する。
+- 手元の `fix/template`（動く template の復元）は、PR にはせず「必要なら出せる」とだけ添える。
+  復元を先に投げると、メンテナが明示的に下した判断を覆す提案になり、通らない可能性が高い。
+
+### docs/readme
+
+現状の `docs/readme` は Quickstart で `nix flake init -t github:emacs-twist/twist.nix` を案内しており、template の存在が前提になっている。
+上記のとおり template は復活させない方針にするので、**Quickstart から template の節を落とし、Configuration Examples への誘導に置き換える**必要がある。
+それ以外（誤りの修正・主要機能の可視化）は master の README（2026-01-01 の `418850d` 以降変化なし）に対してそのまま有効。
+
+### docs/manual
+
+akirak は draft PR #16 で 2024-01-04 に次のように述べている。
+
+- 「Nix プロジェクトでドキュメントをソースと同居させるのは好まない。ドキュメント更新のたびに利用者が flake input を更新しなければならないのは望ましくない」。
+- 「別リポジトリのユーザドキュメント（Hyprland Wiki のような形）を作り、ソースリポジトリには ADR だけ置く」のが構想。
+
+したがって **`doc/emacs-twist.org` と生成物を twist.nix 本体に入れる PR は方針と衝突する**ので、そのままでは送らない。
+
+- **推奨**: PR #16 か Discussions で「別リポジトリのドキュメントを立てるなら、サルベージ済みの org 原稿を初期投入に使えるが、どうか」と聞く。
+- 返答が得られるまで `docs/manual` はフォーク内に保持する（[[Documentation State and Plan]] 参照）。
+- 本体には 2025-08-19 の `f23fc45` で deepwiki バッジが入っており、メンテナが外部ドキュメント寄りである裏付けになる。
+
+## elisp-helpers
+
+上流 master は `6ed8c56`（2026-06-22）で、以降は dependabot の bump のみ。
+5 本とも master にそのまま当たる。
+
+1. `fix/parse-cask-no-development` — development セクション無しは実世界で最頻の形式。最小規模で議論の余地なし。
 2. `fix/expand-files-empty-spec`
 3. `fix/hg-url-prefix-regex`
 4. `fix/parse-pkg-unquoted-requires`
-5. `fix/gitlab-subgroup-repo` — 挙動変更を含むため最後
-6. **未着手** — [twist.nix #225](https://github.com/emacs-twist/twist.nix/issues/225)
-   （2026-07-13 報告、当方バックログには未収載の新規案件）。
-   `elpa-packages` の `(embark-consult :url embark ...)` のようにパッケージシンボルで
-   別エントリを指す `:url` を、`flakeRefAttrsFromElpaAttrs`（`elisp-helpers/lib/`）が
-   解決せずに相対 Git URL として `fetchTree` に渡してしまい lock 生成が失敗する。
-   `parseElpaPackages` も同じく elisp-helpers 側。twist.nix 側の呼び出し元は
-   `pkgs/emacs/data/inventory/elpa.nix:96`。上記 5 件（Cask 解析・空 files 展開・
-   hg URL 正規表現・pkg 解析・GitLab サブグループ）とはコードパスが独立。
+5. `fix/gitlab-subgroup-repo` — 挙動変更を含むため最後。
 
-## org-babel（同上）
+旧計画の 6 番目（twist.nix #225 の `:url` シンボル参照）は **削除**。
+上流 `8db7378` が twist.nix 側で解決済みで、elisp-helpers の `flakeRefAttrsFromElpaAttrs` には手が入っていない。
+
+## org-babel
+
+上流 master は `e39a14e`（2026-06-12、当方の #9 マージが最新）で、以降変化なし。
+4 本とも master にそのまま当たる。
 
 1. `fix/headline-level-bare-star`
 2. `fix/escape-language-names`
-3. `fix/unescape-commas` — 「本家 org-babel-tangle との整合」という枠付けで
-4. `fix/tangle-arg-untagged-blocks` — **挙動変更**なので最後。issue #6（tangleArg の
-   リスト化要望）に `elem` で自然に拡張できる布石である旨を書くと、単なるバグ修正
-   以上の価値が伝わる
+3. `fix/unescape-commas` — 「本家 org-babel-tangle との整合」という枠付けで。
+4. `fix/tangle-arg-untagged-blocks` — **挙動変更**なので最後。
+   issue #6（tangleArg のリスト化要望）に `elem` で自然に拡張できる布石である旨を書くと、単なるバグ修正以上の価値が伝わる。
 
 ## overrides
 
+上流 master は `3911769`（2026-05-05）で、以降変化なし。
+4 本とも master にそのまま当たり、`pkgs.substituteAll` も `elisp/lsp-bridge.nix:4` に残ったまま。
 送付順は実害の大きさと diff の小ささを優先し、挙動変更を含むものを最後とする。
 
-1. `fix/lsp-bridge-replace-vars` — **先行候補**。`pkgs.substituteAll` は 2025-05-23 に
-   nixpkgs から削除済みで、lsp-bridge を含む構成は現行 nixpkgs で評価エラーになる。
+1. `fix/lsp-bridge-replace-vars` — **先行候補**。
+   `pkgs.substituteAll` は 2025-05-23 に nixpkgs から削除済みで、lsp-bridge を含む構成は現行 nixpkgs で評価エラーになる。
    実害が明確で diff は最小規模。
-2. `fix/overlay-nix-files-only` — `.nix` 以外ファイルのフィルタ追加と、
-   `overrideScope'` → `overrideScope` のコメント更新（上流コミット d9e5636 との整合）。
+2. `fix/overlay-nix-files-only` — `.nix` 以外ファイルのフィルタ追加と、`overrideScope'` → `overrideScope` のコメント更新（上流コミット `d9e5636` との整合）。
 3. `fix/jinx-host-platform` — クロスコンパイル時の `targetPlatform` → `hostPlatform` 修正。
    rime.nix との不整合解消という説明が添えやすい。
-4. `fix/vterm-cmake-flags` — `cmake .. $cmakeFlags` への修正は `$cmakeFlags` を実際に
-   渡す挙動変更を含む。これまで偶然ビルドが通っていた経緯（buildInputs の emacs 経由で
-   `emacs-module.h` が見つかっていた）を PR 本文で説明し、最後に送る。
+   twist.nix 本体でも `14ff510` で同種の是正が入っており、時流に合う。
+4. `fix/vterm-cmake-flags` — `cmake .. $cmakeFlags` への修正は `$cmakeFlags` を実際に渡す挙動変更を含む。
+   これまで偶然ビルドが通っていた経緯（buildInputs の emacs 経由で `emacs-module.h` が見つかっていた）を PR 本文で説明し、最後に送る。
+
+## 新規候補（未検証。報告前に再現が必要）
+
+#226 で入った `elpa-packages` のシンボル参照解決に、コード読みだけの懸念がある。
+`pkgs/emacs/data/inventory/elpa.nix` の `externalPackages` は、`filterAutoSync` と `checkUrl` を通した後の attrset を `orig` として参照し、`inherit (orig.${entry.url}) url;` で解決する。
+
+- 参照先エントリが先行フィルタで落ちている場合（`auto-sync-only = true` かつ参照先に `manual-sync` がある、参照先の `url` が `bzr::` など）、missing attribute で評価が落ちる可能性がある。
+- 参照が多段（A → B → C）の場合、`orig` は解決前の値なので一段しか解決されない可能性がある。
+- `isSymbolicReference = url: match "[-@+a-z0-9]+" url != null;` は大文字や `.` を含むパッケージ名を取りこぼす。
+
+いずれも**未検証**。
+報告するなら、合成した `elpa-packages` を食わせて `elpa.nix` を直接評価する最小再現を先に作る。
 
 ## PR 本文の作法
 
-- 各 PR に「再現ワンライナー（`nix-instantiate --eval --expr ...`）+ 追加したテスト名」を
-  入れる。このプロジェクトの規模ならセルフレビューだけでマージ判断できる
-- タイトルはリポジトリ慣習の conventional commits（`fix: ...` / `fix(ci): ...`）
-- 関連 issue / 原因コミットを必ず参照する（上の各項目に記載）
+- 各 PR に「再現ワンライナー（`nix-instantiate --eval --expr ...`）+ 追加したテスト名」を入れる。
+  このプロジェクトの規模ならセルフレビューだけでマージ判断できる。
+- タイトルはリポジトリ慣習の conventional commits（`fix: ...` / `fix(ci): ...`）。
+- 関連 issue / 原因コミットを必ず参照する（上の各項目に記載）。
+- 変更対象ファイルが既に nixfmt-rfc-style で整形済みかを確認し、その形に合わせる。
+  `modules/home-manager.nix` と `pkgs/emacs/data/inventory/elpa.nix` は整形済み、`pkgs/build-support/` 以下は未整形なので既存の形を保つ。
+- `5842f39` 以降 deadnix 準拠が入っているので、未使用の引数や束縛を増やさない。
+- home-manager モジュールでは `stdenv.isDarwin` ではなく `stdenv.hostPlatform.isDarwin` を使う。
+- shell スクリプトは `find -print0` スタイルに揃える（#217 の顛末）。
+- メンテナは #228 / #230 で「設計の外側に広げる要望」に難色を示している。
+  スコープを広げず、既存の設計内で明らかに正しい最小修正として出す。
