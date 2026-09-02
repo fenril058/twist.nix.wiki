@@ -102,7 +102,7 @@ builtins.match ";+[[:space:]]*(.+)" ";;"  # → [";"]
 
 | 修正 | 問題の箇所 |
 |---|---|
-| fix/tonix-attr-name-regex | `[a-zA-Z_][a-zA-Z0-9_'\\-]*` → `+` に変更（1文字名が不要クォート） |
+| fix/tonix-attr-name-regex | `[a-zA-Z_][-a-zA-Z0-9_']+` → `*` に変更（1文字名が不要クォート） |
 | fix/gitmodules-single-char-name | `[^.]+` → `[^.]*`（1文字のサブモジュール名が消えていた） |
 | org-babel: fix/params-empty-quoted-value | `"\"([^\"]+)\""` の `+` → `*`（空のクォート値が "Match nothing" throw） |
 

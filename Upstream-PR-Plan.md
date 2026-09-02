@@ -136,49 +136,60 @@ PR #16（マニュアル draft）も 2022 年から放置されている。
 
 ## 送付計画
 
-### Wave 3a — パーサ堅牢化（回帰テスト付き）
+### 原則の修正：同時に open にする PR は全リポジトリ合計で 3 本まで
 
-1. `fix/parse-headers-continuation` — **#204 を必ず引用**。
-   「非準拠ヘッダをサポートしろではなく、クラッシュをやめるだけ」という枠付けがメンテナの close 判断と整合する。
-2. `fix/parse-use-package-edge-cases` — **#209 を引用できる**。
-   akirak は #209 で「twist.nix は elisp を評価せず `use-package` 宣言を静的に走査するだけ」と明言している。
-   よって「解釈できない形を解釈しろ」ではなく「静的走査が解釈できない形で評価エラーにならない」という枠付けにする（#204 と同じ形）。
-3. `fix/parse-setup-non-list-forms`
+メンテナは 1 人なので、「リポジトリごとに 3〜4 本」ではなく **akirak に対する open PR の合計を 3 本以下**に保つ。
+返答が来たかどうかではなく、merge・close・変更要求のいずれかでそのウェーブが片付くまで次を足さない。
 
-### Wave 3b — パーサ堅牢化の残り
+### Wave A（再開ウェーブ）
 
-4. `fix/gitmodules-single-char-name`
-5. `fix/tonix-attr-name-regex` — 1 文字の attr 名が不要にクォートされる正規表現の修正。
-   詳細は [[Nix Regex and String Gotchas]] と [[Bugfix Cycle 2026-06]]。
-6. `fix/elpa-test-file-filter` — 切り直しが必要。
-   #226 で同じファイルに手が入っているので、リベース後の形で再度単体テストを通してから送る。
+1. `overrides/fix/lsp-bridge-replace-vars` — 現行 nixpkgs では `substituteAll` alias が明示的に throw する。実害が最も明確。
+2. `twist.nix/fix/parse-setup-non-list-forms` — `isList` → 空リスト → `head` の順の guard で、回帰テストも直接的。最も通りやすい。
+3. `twist.nix/fix/emacsclient-default` — `default` 未設定でモジュールが評価エラーになる。
+   `false` が正解で、`true` にすると未設定の利用者の PATH に実行ファイルが増える挙動変更になる（Home Manager の `mkEnableOption` も default false）。
 
-### Wave 4 — lock 層（やや説明が必要）
+### Wave B
 
-7. `fix/find-from-pinned-error`
-8. `fix/write-lock-touch-only-emitted-files` — `write-lock-1.nix` は `.#lock` / `.#update` が通る実運用パスなので、#221 と違い「コールドパス」ではない。
-9. `fix/lock-optional-version` — **PR #201（archive 廃止 draft）との干渉を本文で明示**。
-   「#201 が先に入るなら `archiveLockData` 側の hunk は落とす」と書いておく。
-   ただし #201 は 2025-09-25 を最後に 1 年近く動いておらず、優先度は低いと見てよい。
-   `archive.lock` の脆さ自体は #160 に背景があるので、本文で触れると位置づけが伝わる。
+4. `twist.nix/fix/tonix-attr-name-regex`
+5. `twist.nix` の `templates` 出力削除 — 相談ウェーブに置く必要はない。`1db931c` の削除漏れを完了させるだけの修正として早めに出す。
+6. `twist.nix/fix/parse-use-package-edge-cases` — 枠付けを縮小したうえで（後述）。
 
-### Wave 5 — home-manager モジュール
+### Wave C — 回帰テストを足してから出す
 
-この 2 本に対応する upstream issue はない。
-モジュールの設計に踏み込む PR は滞留しがち（#192 が 1 年以上 open）なので、実害の説明を短く、diff を最小に保つ。
+7. `fix/gitmodules-single-char-name`
+8. `fix/elpa-test-file-filter`
+9. `fix/find-from-pinned-error` — 欠損パッケージと期待するエラー文字列を直接 assert する。
+10. `fix/write-lock-touch-only-emitted-files` — `update` 直後に `flake.nix` が生成されていないことを見る統合テストが要る。
+    `${src}/*.*` は後続の `install ${src}/*.*` と一致しており実装として誤りではないが、#217 の経緯に合わせて `find -print0` にすると受理されやすい。
+11. `fix/parse-headers-continuation` — 枠付けを正す（後述）。
 
-10. `fix/emacsclient-default` — `emacsclient.enable` は `default` がないため、設定しない利用者は評価エラーになる。
-    リポジトリ側の `test/home.nix:23` が `emacsclient.enable = true;` を明示しているため CI では露見しない、という点を本文に書く。
-11. `fix/home-manager-desktop-item-toggle` — 切り直しが必要。
-    非 Darwin で desktop item が無条件にインストールされ、自前で `xdg.desktopEntries` を持つ利用者はランチャーに 2 つ表示されるが、モジュール側を抑止できない。
-    `programs.emacs-twist.desktopItem.enable`（default true で現状維持）を追加する。
-    emacs-config で `desktopItem.enable = false` を実利用して検証済み。
+### Wave D — home-manager と lock
 
-### Wave 6 — 要相談（PR の前に意向確認）
+12. `fix/home-manager-desktop-item-toggle` — バグ修正ではなく**後方互換な機能追加**として説明する。
+    `fix/emacsclient-default` の後に rebase し、`false` のとき desktop entry が生成されないことをテストする。
+13. `fix/lock-optional-version` — `packageMetadata` 側だけに縮小する（後述）。
 
-12. flake の `templates` 参照（`fix/template` の代替）— 後述。
-13. `docs/readme` — 後述。
-14. `docs/manual` — 後述。
+### 順序制約
+
+- org-babel の `fix/escape-language-names` / `fix/unescape-commas` / `fix/tangle-arg-untagged-blocks` は 3 本とも `nix/tangleOrgBabel.nix` と `test/test.nix` を触り、**総当たりで相互に競合する**（`git merge-tree` で確認）。同時に open にせず、1 本 merge されるたびに次を rebase する。
+- twist.nix の `fix/emacsclient-default` と `fix/home-manager-desktop-item-toggle` は同じファイルを触るが、現状の topic ブランチ同士では競合しない（確認済み）。ただし後に出す方は rebase が要る。
+
+## 回帰テストが無いブランチ
+
+「再現ワンライナー + 追加したテスト名を PR 本文に書く」という自分で決めた作法を、現時点で満たしていないブランチがある。
+送付前にテストを足す。
+
+| リポジトリ | テスト無し | テスト有り |
+|---|---|---|
+| twist.nix | `fix/gitmodules-single-char-name`, `fix/elpa-test-file-filter`, `fix/find-from-pinned-error`, `fix/write-lock-touch-only-emitted-files`, `fix/lock-optional-version`, `fix/emacsclient-default`, `fix/home-manager-desktop-item-toggle` | `fix/parse-headers-continuation`, `fix/parse-use-package-edge-cases`, `fix/parse-setup-non-list-forms`, `fix/tonix-attr-name-regex` |
+| elisp-helpers | `fix/gitlab-subgroup-repo`, `fix/hg-url-prefix-regex` | `fix/parse-cask-no-development`, `fix/expand-files-empty-spec`, `fix/parse-pkg-unquoted-requires` |
+| org-babel | — | 4 本とも `test/test.nix` を更新済み |
+| overrides | 4 本とも無し | — |
+
+overrides にはテストスイート自体が無い（`elisp/` と `flake.nix` のみ）。
+ここはテストではなく、評価エラーの再現やビルド結果を PR 本文の証拠にする。
+
+`modules/home-manager.nix` の 2 本も単体テストの対象外なので、`test/home.nix` と `test/justfile` の統合テスト側で示す。
 
 ## 方針変更が必要なもの
 
@@ -215,16 +226,59 @@ akirak は draft PR #16 で 2024-01-04 に次のように述べている。
 - 返答が得られるまで `docs/manual` はフォーク内に保持する（[[Documentation State and Plan]] 参照）。
 - 本体には 2025-08-19 の `f23fc45` で deepwiki バッジが入っており、メンテナが外部ドキュメント寄りである裏付けになる。
 
+## Codex による第二意見（2026-09-02）と検証結果
+
+Codex（GPT-5 系、`--write` でコマンド実行のみ許可）に計画と全ブランチの実差分をレビューさせ、指摘を個別に検証した。
+Codex 側は sandbox から Nix daemon に接続できず単体テストスイートを実行できていない（こちらでは実行して全件通っている）。
+
+### 受け入れた指摘
+
+- **同時 open PR の上限はリポジトリ単位ではなく合計**。メンテナは 1 人なので合計 3 本に絞る。
+- **回帰テストの欠落**（→「回帰テストが無いブランチ」）。自分で決めた作法を満たしていないブランチが 13 本ある。
+- **`fix/lock-optional-version` は広すぎる**。`archiveLockData` 側の hunk は「Version ヘッダ欠落」の経路では到達しない。
+  `pkgs/emacs/data/inventory/archive.nix` の `toLockEntry` が `version = versionString (elemAt value 0);` を無条件に設定しており、archive inventory 由来のエントリは必ず version を持つ（確認済み）。
+  `persistMetadata = true` で落ちる `packageMetadata` 側だけに縮小し、#160 と #201 の引用も外す。
+- **`fix/parse-use-package-edge-cases` の枠付けを一般化しない**（下記の検証結果を参照）。
+- **org-babel `fix/headline-level-bare-star` は意味論が逆**。
+  `isHeadline = s: substring 0 1 s == "*"` は裸の `*` や `*bold*` も見出し扱いする一方、修正は `getHeadlineLevel` を広げて裸の `*` を level 1 として受理している。
+  Org の `org-outline-regexp` は `\*+ `（後続の空白が必須）なので、直すべきは `isHeadline` を狭める側。現状のまま送らない。
+- **org-babel `fix/unescape-commas` は不完全**。本家 `org-unescape-code-in-string` は `,,*` や `,,#+` も一段 unescape するが、現在の正規表現は単一カンマしか扱わない。「本家との整合」を名乗るなら複数カンマまで実装する。
+- **elisp-helpers `fix/parse-pkg-unquoted-requires` は保留**。`define-package` の requirements は quoted list が仕様で、unquoted list や vector を黙って受理するのは #204 で示された姿勢と合わない。実在パッケージの再現が出るまで送らない。
+- **elisp-helpers `fix/hg-url-prefix-regex` は優先度を下げる**。旧正規表現でも通常の `hg+https://...` にはマッチするため、差が出る入力を示せないと単なる cleanup。
+- **elisp-helpers `fix/gitlab-subgroup-repo` は範囲が広い**。GitHub と SourceHut の分岐も変えているのにテストが無い。4 パターンの出力を固定してから出す。
+- **overrides `fix/vterm-cmake-flags` はビルド証拠が先**。旧コードでも通るなら「何が直るか」が弱い。
+- **`docs/readme` は分割必須**。誤記修正・製品説明・Quickstart を 1 本にまとめている。
+- **`templates` 出力の削除は相談ウェーブに置かない**。削除漏れの完了として早く出す。
+- **`docs/manual` は「聞いて待つ」だけにしない**（→「方針変更が必要なもの」に反映）。
+- **org-babel の 3 本は相互に競合する**（`git merge-tree` で総当たり確認）。同時に open にしない。
+
+### 採らなかった指摘
+
+- 「`(use-package)` は修正後も `elemAt form 1` で落ちる」は**そのままでは誤り**。
+  実際に評価して確かめたところ、`parseUsePackages {} "(use-package)"` は `{"elispPackagePins":{},"elispPackages":[],"systemPackages":[]}` を返して落ちない（`:ensure` が無いので ename を取る前に除外される）。
+  落ちるのは `alwaysEnsure = true` のときだけで、そこでは確かに `error: 'builtins.elemAt' called with index 1 on a list of size 1` になる。
+  また `(use-package :ensure t)` は落ちない代わりに ename が `":ensure"` という無意味な値になる。
+  **結論としては Codex の主張（一般化するな）が正しい**ので、PR 本文には修正した 2 件だけを書き、「解釈できない形で評価エラーにならない」とは書かない。残る 2 つの穴は別 issue か別 PR として扱う。
+- 「`fix/emacsclient-default` と `fix/home-manager-desktop-item-toggle` は現状の topic ブランチ同士で競合する」は誤り。`git merge-tree` で競合しないことを確認した。ただし同じファイルを触るので、後に出す方は rebase が要る。
+
+### 記述の訂正
+
+- `fix/parse-headers-continuation` の説明は「非コメント行で停止」ではなく「**本文を持たないコメント行でも停止**」が正確（`match ";+[[:space:]]*([^[:space:];].*)"` は内容のあるコメント行のみ真）。
+  #204 は類例として引用するに留め、#204 を close するとは書かない。
+- `docs/manual` ブランチは `doc/emacs-twist.org` だけを変更しており、生成物（info/texi）は含んでいない。計画の記述が間違っていた。
+- `fix/template` を「動く template」と呼べる再検証は、この見直しでは行っていない。
+- `#209` を `fix/parse-use-package-edge-cases` の根拠として引くのはやめる。直接の証拠ではなく焦点がぼける（`#6`／`#61` も同様に、背景説明としてのみ使う）。
+
 ## elisp-helpers
 
 上流 master は `6ed8c56`（2026-06-22）で、以降は dependabot の bump のみ。
 5 本とも master にそのまま当たる。
 
 1. `fix/parse-cask-no-development` — development セクション無しは実世界で最頻の形式。最小規模で議論の余地なし。
-2. `fix/expand-files-empty-spec` — elisp-helpers #37（package-build の files spec に追随する必要がある、という akirak 自身の課題）を引用できる。
-3. `fix/hg-url-prefix-regex`
-4. `fix/parse-pkg-unquoted-requires`
-5. `fix/gitlab-subgroup-repo` — 挙動変更を含むため最後。
+2. `fix/expand-files-empty-spec` — 空 spec を default として扱う修正。elisp-helpers #37 は背景としてのみ触れる。
+3. `fix/hg-url-prefix-regex` — **保留**。旧正規表現でも通常の `hg+https://...` は通るため、差が出る実入力を示せるまで出さない。
+4. `fix/parse-pkg-unquoted-requires` — **保留**。非準拠の `define-package` を黙って受理する変更で、実在パッケージの再現が要る。
+5. `fix/gitlab-subgroup-repo` — 挙動変更を含むため最後。GitHub と SourceHut の分岐も変わっているので、4 パターンの出力を固定するテストを先に足す。
 
 旧計画の 6 番目（twist.nix #225 の `:url` シンボル参照）は **削除**。
 上流 `8db7378` が twist.nix 側で解決済みで、elisp-helpers の `flakeRefAttrsFromElpaAttrs` には手が入っていない。
@@ -234,11 +288,11 @@ akirak は draft PR #16 で 2024-01-04 に次のように述べている。
 上流 master は `e39a14e`（2026-06-12、当方の #9 マージが最新）で、以降変化なし。
 4 本とも master にそのまま当たる。
 
-1. `fix/headline-level-bare-star`
+1. `fix/headline-level-bare-star` — **送らない**。`getHeadlineLevel` を広げるのではなく `isHeadline` を狭めるのが筋（Codex 指摘、上記参照）。
 2. `fix/escape-language-names`
-3. `fix/unescape-commas` — 「本家 org-babel-tangle との整合」という枠付けで。
+3. `fix/unescape-commas` — **要修正**。`,,*` と `,,#+` を扱えるようにしてから「本家との整合」を名乗る。
 4. `fix/tangle-arg-untagged-blocks` — **挙動変更**なので最後。
-   issue #6（tangleArg のリスト化要望）に `elem` で自然に拡張できる布石である旨を書くと、単なるバグ修正以上の価値が伝わる。
+   issue #6（tangleArg のリスト化）は実装していないので、布石として持ち出さずこの不具合だけを説明する。
 
 ## overrides
 
@@ -255,7 +309,7 @@ twist.nix #61 で akirak は overrides リポジトリを「共有可能な over
 3. `fix/jinx-host-platform` — クロスコンパイル時の `targetPlatform` → `hostPlatform` 修正。
    rime.nix との不整合解消という説明が添えやすい。
    twist.nix 本体でも `14ff510` で同種の是正が入っており、時流に合う。
-4. `fix/vterm-cmake-flags` — `cmake .. $cmakeFlags` への修正は `$cmakeFlags` を実際に渡す挙動変更を含む。
+4. `fix/vterm-cmake-flags` — **ビルド証拠が先**。`cmake .. $cmakeFlags` への修正は `$cmakeFlags` を実際に渡す挙動変更を含む。
    これまで偶然ビルドが通っていた経緯（buildInputs の emacs 経由で `emacs-module.h` が見つかっていた）を PR 本文で説明し、最後に送る。
 
 ## 新規候補（未検証。報告前に再現が必要）
